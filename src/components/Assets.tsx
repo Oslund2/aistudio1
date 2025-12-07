@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Image, Search, Filter, Sparkles, Plus } from 'lucide-react';
+import { Image, Search, Filter, Sparkles, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { Database } from '../lib/database.types';
+import { DeleteConfirmationModal } from './DeleteConfirmationModal';
 
 type Asset = Database['public']['Tables']['assets']['Row'];
 
@@ -15,6 +16,15 @@ export function Assets({ seriesId }: AssetsProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState<string>('all');
   const [loading, setLoading] = useState(true);
+  const [deleteModal, setDeleteModal] = useState<{
+    isOpen: boolean;
+    asset: Asset | null;
+    relatedItems: { label: string; count: number }[];
+  }>({
+    isOpen: false,
+    asset: null,
+    relatedItems: [],
+  });
 
   const assetTypes = [
     { id: 'all', label: 'All Assets' },
@@ -67,6 +77,39 @@ export function Assets({ seriesId }: AssetsProps) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleDeleteClick = async (asset: Asset, e: React.MouseEvent) => {
+    e.stopPropagation();
+
+    const relatedItems: { label: string; count: number }[] = [];
+
+    if (asset.usage_count > 0) {
+      relatedItems.push({ label: 'Places Used', count: asset.usage_count });
+    }
+
+    setDeleteModal({
+      isOpen: true,
+      asset,
+      relatedItems,
+    });
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteModal.asset) return;
+
+    const { error } = await supabase
+      .from('assets')
+      .delete()
+      .eq('id', deleteModal.asset.id);
+
+    if (error) {
+      console.error('Error deleting asset:', error);
+      throw error;
+    }
+
+    setAssets((prev) => prev.filter((a) => a.id !== deleteModal.asset!.id));
+    setDeleteModal({ isOpen: false, asset: null, relatedItems: [] });
   };
 
   if (loading) {
@@ -163,6 +206,13 @@ export function Assets({ seriesId }: AssetsProps) {
                   <div className="absolute top-2 right-2 px-2 py-1 bg-black bg-opacity-60 text-white rounded text-xs">
                     {asset.asset_type.replace('_', ' ')}
                   </div>
+                  <button
+                    onClick={(e) => handleDeleteClick(asset, e)}
+                    className="absolute bottom-2 right-2 p-2 bg-red-600 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-700"
+                    title="Delete asset"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 </div>
 
                 <div className="p-3">
@@ -179,6 +229,20 @@ export function Assets({ seriesId }: AssetsProps) {
           </div>
         )}
       </div>
+
+      <DeleteConfirmationModal
+        isOpen={deleteModal.isOpen}
+        onClose={() => setDeleteModal({ isOpen: false, asset: null, relatedItems: [] })}
+        onConfirm={handleDeleteConfirm}
+        entityType="Asset"
+        entityName={deleteModal.asset?.name || ''}
+        relatedItems={deleteModal.relatedItems}
+        warningMessage={
+          deleteModal.asset?.usage_count && deleteModal.asset.usage_count > 0
+            ? `This asset is currently used in ${deleteModal.asset.usage_count} place(s). Deleting it may affect your production.`
+            : 'This asset will be permanently deleted from your library.'
+        }
+      />
     </div>
   );
 }

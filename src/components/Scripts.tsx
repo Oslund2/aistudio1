@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Plus, Search, FileText, Trash2, Edit2, CheckCircle, Clock, Sparkles } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { Database } from '../lib/database.types';
+import { DeleteConfirmationModal } from './DeleteConfirmationModal';
 
 type Script = Database['public']['Tables']['scripts']['Row'];
 
@@ -16,6 +17,15 @@ export function Scripts({ seriesId, onNavigate }: ScriptsProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [selectedScript, setSelectedScript] = useState<Script | null>(null);
+  const [deleteModal, setDeleteModal] = useState<{
+    isOpen: boolean;
+    script: Script | null;
+    relatedItems: { label: string; count: number }[];
+  }>({
+    isOpen: false,
+    script: null,
+    relatedItems: [],
+  });
 
   useEffect(() => {
     loadScripts();
@@ -54,16 +64,62 @@ export function Scripts({ seriesId, onNavigate }: ScriptsProps) {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this script?')) return;
+  const handleDeleteClick = async (script: Script) => {
+    const relatedItems: { label: string; count: number }[] = [];
 
     try {
-      const { error } = await supabase.from('scripts').delete().eq('id', id);
-      if (error) throw error;
-      loadScripts();
+      const { count: actsCount } = await supabase
+        .from('acts')
+        .select('*', { count: 'exact', head: true })
+        .eq('script_id', script.id);
+
+      if (actsCount) {
+        relatedItems.push({ label: 'Acts', count: actsCount });
+      }
+
+      const { count: scenesCount } = await supabase
+        .from('scenes')
+        .select('*', { count: 'exact', head: true })
+        .eq('script_id', script.id);
+
+      if (scenesCount) {
+        relatedItems.push({ label: 'Scenes', count: scenesCount });
+      }
+
+      const { count: episodesCount } = await supabase
+        .from('episodes')
+        .select('*', { count: 'exact', head: true })
+        .eq('script_id', script.id);
+
+      if (episodesCount) {
+        relatedItems.push({ label: 'Episodes', count: episodesCount });
+      }
     } catch (error) {
-      console.error('Error deleting script:', error);
+      console.error('Error checking related items:', error);
     }
+
+    setDeleteModal({
+      isOpen: true,
+      script,
+      relatedItems,
+    });
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteModal.script) return;
+
+    const { error } = await supabase
+      .from('scripts')
+      .delete()
+      .eq('id', deleteModal.script.id);
+
+    if (error) {
+      console.error('Error deleting script:', error);
+      throw error;
+    }
+
+    setScripts((prev) => prev.filter((s) => s.id !== deleteModal.script!.id));
+    setDeleteModal({ isOpen: false, script: null, relatedItems: [] });
   };
 
   const getStatusColor = (status: string) => {
@@ -214,7 +270,7 @@ export function Scripts({ seriesId, onNavigate }: ScriptsProps) {
                       <Edit2 className="w-5 h-5 text-gray-600" />
                     </button>
                     <button
-                      onClick={() => handleDelete(script.id)}
+                      onClick={() => handleDeleteClick(script)}
                       className="p-2 hover:bg-red-50 rounded-lg transition-colors"
                     >
                       <Trash2 className="w-5 h-5 text-red-600" />
@@ -237,6 +293,21 @@ export function Scripts({ seriesId, onNavigate }: ScriptsProps) {
           }}
         />
       )}
+
+      <DeleteConfirmationModal
+        isOpen={deleteModal.isOpen}
+        onClose={() => setDeleteModal({ isOpen: false, script: null, relatedItems: [] })}
+        onConfirm={handleDeleteConfirm}
+        entityType="Script"
+        entityName={deleteModal.script?.title || ''}
+        relatedItems={deleteModal.relatedItems}
+        warningMessage={
+          deleteModal.relatedItems.length > 0
+            ? 'This script has associated acts, scenes, or episodes. All related content will be permanently deleted.'
+            : 'This script will be permanently deleted from your series.'
+        }
+        requireTyping={deleteModal.relatedItems.length > 0}
+      />
     </div>
   );
 }

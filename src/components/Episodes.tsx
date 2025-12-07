@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Play, Plus, Clock, CheckCircle, AlertCircle, TrendingUp } from 'lucide-react';
+import { Play, Plus, Clock, CheckCircle, AlertCircle, TrendingUp, Trash2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { Database } from '../lib/database.types';
+import { DeleteConfirmationModal } from './DeleteConfirmationModal';
 
 type Episode = Database['public']['Tables']['episodes']['Row'];
 
@@ -13,6 +14,15 @@ interface EpisodesProps {
 export function Episodes({ seriesId, onNavigate }: EpisodesProps) {
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deleteModal, setDeleteModal] = useState<{
+    isOpen: boolean;
+    episode: Episode | null;
+    relatedItems: { label: string; count: number }[];
+  }>({
+    isOpen: false,
+    episode: null,
+    relatedItems: [],
+  });
 
   useEffect(() => {
     loadEpisodes();
@@ -63,6 +73,46 @@ export function Episodes({ seriesId, onNavigate }: EpisodesProps) {
       default:
         return <TrendingUp className="w-5 h-5 text-amber-600" />;
     }
+  };
+
+  const handleDeleteClick = async (episode: Episode) => {
+    const relatedItems: { label: string; count: number }[] = [];
+
+    try {
+      const { count: assetCount } = await supabase
+        .from('assets')
+        .select('*', { count: 'exact', head: true })
+        .eq('episode_id', episode.id);
+
+      if (assetCount) {
+        relatedItems.push({ label: 'Related Assets', count: assetCount });
+      }
+    } catch (error) {
+      console.error('Error checking related items:', error);
+    }
+
+    setDeleteModal({
+      isOpen: true,
+      episode,
+      relatedItems,
+    });
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteModal.episode) return;
+
+    const { error } = await supabase
+      .from('episodes')
+      .delete()
+      .eq('id', deleteModal.episode.id);
+
+    if (error) {
+      console.error('Error deleting episode:', error);
+      throw error;
+    }
+
+    setEpisodes((prev) => prev.filter((e) => e.id !== deleteModal.episode!.id));
+    setDeleteModal({ isOpen: false, episode: null, relatedItems: [] });
   };
 
   if (loading) {
@@ -173,6 +223,16 @@ export function Episodes({ seriesId, onNavigate }: EpisodesProps) {
                         Completed on {new Date(episode.completed_at).toLocaleDateString()}
                       </div>
                     )}
+
+                    <div className="mt-4 pt-4 border-t border-gray-200 flex justify-end">
+                      <button
+                        onClick={() => handleDeleteClick(episode)}
+                        className="flex items-center gap-2 px-4 py-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors font-medium"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        Delete Episode
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -180,6 +240,20 @@ export function Episodes({ seriesId, onNavigate }: EpisodesProps) {
           </div>
         )}
       </div>
+
+      <DeleteConfirmationModal
+        isOpen={deleteModal.isOpen}
+        onClose={() => setDeleteModal({ isOpen: false, episode: null, relatedItems: [] })}
+        onConfirm={handleDeleteConfirm}
+        entityType="Episode"
+        entityName={deleteModal.episode?.title || ''}
+        relatedItems={deleteModal.relatedItems}
+        warningMessage={
+          deleteModal.episode?.status === 'completed'
+            ? 'This is a completed episode. All production data and final video will be permanently deleted.'
+            : `This episode is currently in ${deleteModal.episode?.status} status. All progress will be lost.`
+        }
+      />
     </div>
   );
 }

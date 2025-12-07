@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Plus, Search, Edit2, Copy, Trash2, Sparkles, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { Database } from '../lib/database.types';
+import { DeleteConfirmationModal } from './DeleteConfirmationModal';
 
 type Character = Database['public']['Tables']['characters']['Row'];
 
@@ -16,6 +17,15 @@ export function Characters({ seriesId }: CharactersProps) {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingCharacter, setEditingCharacter] = useState<Character | null>(null);
+  const [deleteModal, setDeleteModal] = useState<{
+    isOpen: boolean;
+    character: Character | null;
+    relatedItems: { label: string; count: number }[];
+  }>({
+    isOpen: false,
+    character: null,
+    relatedItems: [],
+  });
 
   useEffect(() => {
     loadCharacters();
@@ -54,16 +64,53 @@ export function Characters({ seriesId }: CharactersProps) {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this character?')) return;
+  const handleDeleteClick = async (character: Character) => {
+    const relatedItems: { label: string; count: number }[] = [];
 
     try {
-      const { error } = await supabase.from('characters').delete().eq('id', id);
-      if (error) throw error;
-      loadCharacters();
+      const { count: scriptCount } = await supabase
+        .from('scripts')
+        .select('*', { count: 'exact', head: true })
+        .contains('character_ids', [character.id]);
+
+      if (scriptCount) {
+        relatedItems.push({ label: 'Scripts using this character', count: scriptCount });
+      }
+
+      const { count: assetCount } = await supabase
+        .from('assets')
+        .select('*', { count: 'exact', head: true })
+        .eq('character_id', character.id);
+
+      if (assetCount) {
+        relatedItems.push({ label: 'Related Character Assets', count: assetCount });
+      }
     } catch (error) {
-      console.error('Error deleting character:', error);
+      console.error('Error checking related items:', error);
     }
+
+    setDeleteModal({
+      isOpen: true,
+      character,
+      relatedItems,
+    });
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteModal.character) return;
+
+    const { error } = await supabase
+      .from('characters')
+      .delete()
+      .eq('id', deleteModal.character.id);
+
+    if (error) {
+      console.error('Error deleting character:', error);
+      throw error;
+    }
+
+    setCharacters((prev) => prev.filter((c) => c.id !== deleteModal.character!.id));
+    setDeleteModal({ isOpen: false, character: null, relatedItems: [] });
   };
 
   const handleDuplicate = (character: Character) => {
@@ -177,7 +224,7 @@ export function Characters({ seriesId }: CharactersProps) {
                       <Copy className="w-4 h-4 text-gray-700" />
                     </button>
                     <button
-                      onClick={() => handleDelete(character.id)}
+                      onClick={() => handleDeleteClick(character)}
                       className="p-2 bg-white rounded-lg shadow-md hover:bg-red-50"
                     >
                       <Trash2 className="w-4 h-4 text-red-600" />
@@ -241,6 +288,20 @@ export function Characters({ seriesId }: CharactersProps) {
           }}
         />
       )}
+
+      <DeleteConfirmationModal
+        isOpen={deleteModal.isOpen}
+        onClose={() => setDeleteModal({ isOpen: false, character: null, relatedItems: [] })}
+        onConfirm={handleDeleteConfirm}
+        entityType="Character"
+        entityName={deleteModal.character?.name || ''}
+        relatedItems={deleteModal.relatedItems}
+        warningMessage={
+          deleteModal.relatedItems.length > 0
+            ? 'This character is being used in scripts or has associated assets. Deleting it may affect your production.'
+            : 'This character will be permanently deleted from your series.'
+        }
+      />
     </div>
   );
 }
