@@ -212,6 +212,7 @@ export interface Database {
         Row: {
           id: string
           series_id: string | null
+          character_id: string | null
           asset_type: string
           name: string
           description: string | null
@@ -228,6 +229,7 @@ export interface Database {
         Insert: {
           id?: string
           series_id?: string | null
+          character_id?: string | null
           asset_type: string
           name: string
           description?: string | null
@@ -244,6 +246,7 @@ export interface Database {
         Update: {
           id?: string
           series_id?: string | null
+          character_id?: string | null
           asset_type?: string
           name?: string
           description?: string | null
