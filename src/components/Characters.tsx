@@ -1,0 +1,433 @@
+import { useState, useEffect } from 'react';
+import { Plus, Search, Edit2, Copy, Trash2, Sparkles, X } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import type { Database } from '../lib/database.types';
+
+type Character = Database['public']['Tables']['characters']['Row'];
+
+interface CharactersProps {
+  seriesId: string | null;
+}
+
+export function Characters({ seriesId }: CharactersProps) {
+  const [characters, setCharacters] = useState<Character[]>([]);
+  const [filteredCharacters, setFilteredCharacters] = useState<Character[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [editingCharacter, setEditingCharacter] = useState<Character | null>(null);
+
+  useEffect(() => {
+    loadCharacters();
+  }, [seriesId]);
+
+  useEffect(() => {
+    if (searchQuery) {
+      const filtered = characters.filter(
+        (char) =>
+          char.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          char.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          char.tags.some((tag) => tag.toLowerCase().includes(searchQuery.toLowerCase()))
+      );
+      setFilteredCharacters(filtered);
+    } else {
+      setFilteredCharacters(characters);
+    }
+  }, [searchQuery, characters]);
+
+  const loadCharacters = async () => {
+    try {
+      let query = supabase.from('characters').select('*').order('created_at', { ascending: false });
+
+      if (seriesId) {
+        query = query.eq('series_id', seriesId);
+      }
+
+      const { data, error } = await query;
+
+      if (error) throw error;
+      setCharacters(data || []);
+    } catch (error) {
+      console.error('Error loading characters:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this character?')) return;
+
+    try {
+      const { error } = await supabase.from('characters').delete().eq('id', id);
+      if (error) throw error;
+      loadCharacters();
+    } catch (error) {
+      console.error('Error deleting character:', error);
+    }
+  };
+
+  const handleDuplicate = (character: Character) => {
+    setEditingCharacter({
+      ...character,
+      id: '',
+      name: `${character.name} (Copy)`,
+    } as Character);
+    setShowForm(true);
+  };
+
+  const handleEdit = (character: Character) => {
+    setEditingCharacter(character);
+    setShowForm(true);
+  };
+
+  const handleCloseForm = () => {
+    setShowForm(false);
+    setEditingCharacter(null);
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading characters...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-8">
+      <div className="max-w-7xl mx-auto">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">Characters</h1>
+            <p className="text-gray-600">Manage your animated character cast</p>
+          </div>
+          <button
+            onClick={() => {
+              setEditingCharacter(null);
+              setShowForm(true);
+            }}
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-lg hover:shadow-lg transition-all font-medium"
+          >
+            <Plus className="w-5 h-5" />
+            New Character
+          </button>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-md p-4 mb-6 border border-gray-200">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Search characters by name, description, or tags..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+            />
+          </div>
+        </div>
+
+        {filteredCharacters.length === 0 ? (
+          <div className="bg-white rounded-xl shadow-md p-12 text-center border border-gray-200">
+            <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Sparkles className="w-8 h-8 text-amber-600" />
+            </div>
+            <h3 className="text-xl font-semibold text-gray-900 mb-2">No characters yet</h3>
+            <p className="text-gray-600 mb-6">Create your first character to get started</p>
+            <button
+              onClick={() => {
+                setEditingCharacter(null);
+                setShowForm(true);
+              }}
+              className="px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-lg hover:shadow-lg transition-all font-medium"
+            >
+              Create Character
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredCharacters.map((character) => (
+              <div
+                key={character.id}
+                className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all border border-gray-200 overflow-hidden group"
+              >
+                <div className="h-48 bg-gradient-to-br from-amber-400 via-orange-400 to-yellow-400 flex items-center justify-center relative">
+                  {character.reference_image_url ? (
+                    <img
+                      src={character.reference_image_url}
+                      alt={character.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="text-6xl">🎭</div>
+                  )}
+                  <div className="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button
+                      onClick={() => handleEdit(character)}
+                      className="p-2 bg-white rounded-lg shadow-md hover:bg-gray-50"
+                    >
+                      <Edit2 className="w-4 h-4 text-gray-700" />
+                    </button>
+                    <button
+                      onClick={() => handleDuplicate(character)}
+                      className="p-2 bg-white rounded-lg shadow-md hover:bg-gray-50"
+                    >
+                      <Copy className="w-4 h-4 text-gray-700" />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(character.id)}
+                      className="p-2 bg-white rounded-lg shadow-md hover:bg-red-50"
+                    >
+                      <Trash2 className="w-4 h-4 text-red-600" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-5">
+                  <div className="flex items-start justify-between mb-3">
+                    <div>
+                      <h3 className="text-lg font-bold text-gray-900">{character.name}</h3>
+                      {character.age && (
+                        <p className="text-sm text-gray-600">Age {character.age}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {character.description && (
+                    <p className="text-sm text-gray-700 mb-3 line-clamp-2">{character.description}</p>
+                  )}
+
+                  {character.clay_features && (
+                    <div className="bg-amber-50 border border-amber-200 rounded-lg p-2 mb-3">
+                      <p className="text-xs text-amber-800 font-medium">Clay Feature:</p>
+                      <p className="text-xs text-amber-700 line-clamp-1">{character.clay_features}</p>
+                    </div>
+                  )}
+
+                  {character.tags.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {character.tags.slice(0, 3).map((tag, index) => (
+                        <span
+                          key={index}
+                          className="text-xs px-2 py-1 bg-gray-100 text-gray-700 rounded-full border border-gray-200"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                      {character.tags.length > 3 && (
+                        <span className="text-xs px-2 py-1 bg-gray-100 text-gray-700 rounded-full border border-gray-200">
+                          +{character.tags.length - 3}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {showForm && (
+        <CharacterForm
+          character={editingCharacter}
+          seriesId={seriesId}
+          onClose={handleCloseForm}
+          onSave={() => {
+            loadCharacters();
+            handleCloseForm();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+interface CharacterFormProps {
+  character: Character | null;
+  seriesId: string | null;
+  onClose: () => void;
+  onSave: () => void;
+}
+
+function CharacterForm({ character, seriesId, onClose, onSave }: CharacterFormProps) {
+  const [formData, setFormData] = useState({
+    name: character?.name || '',
+    age: character?.age?.toString() || '',
+    description: character?.description || '',
+    personality: character?.personality || '',
+    clay_features: character?.clay_features || '',
+    voice_characteristics: character?.voice_characteristics || '',
+    tags: character?.tags.join(', ') || '',
+  });
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+
+    try {
+      const characterData = {
+        series_id: seriesId,
+        name: formData.name,
+        age: formData.age ? parseInt(formData.age) : null,
+        description: formData.description || null,
+        personality: formData.personality || null,
+        clay_features: formData.clay_features || null,
+        voice_characteristics: formData.voice_characteristics || null,
+        tags: formData.tags.split(',').map((t) => t.trim()).filter(Boolean),
+      };
+
+      if (character?.id) {
+        const { error } = await supabase
+          .from('characters')
+          .update(characterData)
+          .eq('id', character.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from('characters').insert([characterData]);
+        if (error) throw error;
+      }
+
+      onSave();
+    } catch (error) {
+      console.error('Error saving character:', error);
+      alert('Failed to save character. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-auto">
+        <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+          <h2 className="text-2xl font-bold text-gray-900">
+            {character?.id ? 'Edit Character' : 'New Character'}
+          </h2>
+          <button
+            onClick={onClose}
+            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+          >
+            <X className="w-5 h-5 text-gray-600" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                Name *
+              </label>
+              <input
+                type="text"
+                required
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                placeholder="e.g., Barnaby"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                Age
+              </label>
+              <input
+                type="number"
+                value={formData.age}
+                onChange={(e) => setFormData({ ...formData, age: e.target.value })}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                placeholder="e.g., 10"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
+              Physical Description
+            </label>
+            <textarea
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              rows={3}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+              placeholder="Describe the character's appearance..."
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
+              Personality & Traits
+            </label>
+            <textarea
+              value={formData.personality}
+              onChange={(e) => setFormData({ ...formData, personality: e.target.value })}
+              rows={3}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+              placeholder="Describe their personality, behaviors, and quirks..."
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
+              Clay Features
+            </label>
+            <textarea
+              value={formData.clay_features}
+              onChange={(e) => setFormData({ ...formData, clay_features: e.target.value })}
+              rows={2}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+              placeholder="Special claymation characteristics (e.g., head inflates when excited)"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
+              Voice Characteristics
+            </label>
+            <textarea
+              value={formData.voice_characteristics}
+              onChange={(e) => setFormData({ ...formData, voice_characteristics: e.target.value })}
+              rows={2}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+              placeholder="Describe the character's voice (e.g., high-pitched when nervous)"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
+              Tags
+            </label>
+            <input
+              type="text"
+              value={formData.tags}
+              onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+              placeholder="Comma-separated tags (e.g., protagonist, anxious, smart)"
+            />
+          </div>
+
+          <div className="flex gap-3 pt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-all font-medium"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex-1 px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-lg hover:shadow-lg transition-all font-medium disabled:opacity-50"
+            >
+              {saving ? 'Saving...' : character?.id ? 'Update Character' : 'Create Character'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
