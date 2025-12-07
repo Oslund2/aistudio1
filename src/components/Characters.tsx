@@ -335,13 +335,59 @@ function CharacterForm({ character, seriesId, onClose, onSave }: CharacterFormPr
   const [selectedVoiceId, setSelectedVoiceId] = useState<string | null>(
     character?.eleven_labs_voice_id || null
   );
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(
+    character?.reference_image_url || null
+  );
   const [saving, setSaving] = useState(false);
+
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setSelectedImage(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
 
     try {
+      let imageUrl = character?.reference_image_url || null;
+
+      if (selectedImage) {
+        const timestamp = Date.now();
+        const sanitizedName = formData.name.toLowerCase().replace(/[^a-z0-9]/g, '_');
+        const extension = selectedImage.name.split('.').pop();
+        const filename = `${sanitizedName}_${timestamp}.${extension}`;
+        const filePath = `characters/${filename}`;
+
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('character-images')
+          .upload(filePath, selectedImage, {
+            cacheControl: '3600',
+            upsert: false,
+          });
+
+        if (uploadError) {
+          console.error('Upload error:', uploadError);
+          alert('Failed to upload image. Please try again.');
+          setSaving(false);
+          return;
+        }
+
+        const { data: urlData } = supabase.storage
+          .from('character-images')
+          .getPublicUrl(filePath);
+
+        imageUrl = urlData.publicUrl;
+      }
+
       const characterData = {
         series_id: seriesId,
         name: formData.name,
@@ -351,6 +397,7 @@ function CharacterForm({ character, seriesId, onClose, onSave }: CharacterFormPr
         clay_features: formData.clay_features || null,
         voice_characteristics: formData.voice_characteristics || null,
         eleven_labs_voice_id: selectedVoiceId,
+        reference_image_url: imageUrl,
         tags: formData.tags.split(',').map((t) => t.trim()).filter(Boolean),
       };
 
@@ -416,6 +463,38 @@ function CharacterForm({ character, seriesId, onClose, onSave }: CharacterFormPr
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
                 placeholder="e.g., 10"
               />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
+              Reference Image
+            </label>
+            <div className="flex gap-4 items-start">
+              <div className="flex-shrink-0">
+                <div className="w-32 h-32 border-2 border-dashed border-gray-300 rounded-lg overflow-hidden bg-gray-50 flex items-center justify-center">
+                  {imagePreview ? (
+                    <img
+                      src={imagePreview}
+                      alt="Preview"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-4xl">🎭</span>
+                  )}
+                </div>
+              </div>
+              <div className="flex-1">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageSelect}
+                  className="block w-full text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-scripps-blue file:text-white hover:file:bg-scripps-navy file:cursor-pointer cursor-pointer"
+                />
+                <p className="text-xs text-gray-500 mt-2">
+                  Upload a reference image for this character (JPG, PNG, or GIF)
+                </p>
+              </div>
             </div>
           </div>
 
