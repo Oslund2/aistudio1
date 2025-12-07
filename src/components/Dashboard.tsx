@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { Logo } from './Logo';
 
 interface DashboardProps {
+  seriesId: string | null;
   onNavigate: (view: string) => void;
 }
 
@@ -14,7 +15,7 @@ interface Stats {
   assetsCount: number;
 }
 
-export function Dashboard({ onNavigate }: DashboardProps) {
+export function Dashboard({ seriesId, onNavigate }: DashboardProps) {
   const [stats, setStats] = useState<Stats>({
     charactersCount: 0,
     scriptsCount: 0,
@@ -26,20 +27,34 @@ export function Dashboard({ onNavigate }: DashboardProps) {
 
   useEffect(() => {
     loadDashboardData();
-  }, []);
+  }, [seriesId]);
 
   const loadDashboardData = async () => {
     try {
+      let charactersQuery = supabase.from('characters').select('id', { count: 'exact', head: true });
+      let scriptsQuery = supabase.from('scripts').select('id', { count: 'exact', head: true });
+      let episodesQuery = supabase.from('episodes').select('id', { count: 'exact', head: true });
+      let assetsQuery = supabase.from('assets').select('id', { count: 'exact', head: true });
+      let recentEpisodesQuery = supabase
+        .from('episodes')
+        .select('id, title, status, progress_percentage, created_at')
+        .order('created_at', { ascending: false })
+        .limit(5);
+
+      if (seriesId) {
+        charactersQuery = charactersQuery.eq('series_id', seriesId);
+        scriptsQuery = scriptsQuery.eq('series_id', seriesId);
+        episodesQuery = episodesQuery.eq('series_id', seriesId);
+        assetsQuery = assetsQuery.eq('series_id', seriesId);
+        recentEpisodesQuery = recentEpisodesQuery.eq('series_id', seriesId);
+      }
+
       const [charactersRes, scriptsRes, episodesRes, assetsRes, recentEpisodesRes] = await Promise.all([
-        supabase.from('characters').select('id', { count: 'exact', head: true }),
-        supabase.from('scripts').select('id', { count: 'exact', head: true }),
-        supabase.from('episodes').select('id', { count: 'exact', head: true }),
-        supabase.from('assets').select('id', { count: 'exact', head: true }),
-        supabase
-          .from('episodes')
-          .select('id, title, status, progress_percentage, created_at')
-          .order('created_at', { ascending: false })
-          .limit(5),
+        charactersQuery,
+        scriptsQuery,
+        episodesQuery,
+        assetsQuery,
+        recentEpisodesQuery,
       ]);
 
       setStats({

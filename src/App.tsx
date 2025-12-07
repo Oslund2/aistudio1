@@ -75,7 +75,7 @@ function App() {
 
   return (
     <Layout currentView={currentView} onNavigate={handleNavigate}>
-      {currentView === 'dashboard' && <Dashboard onNavigate={handleNavigate} />}
+      {currentView === 'dashboard' && <Dashboard seriesId={seriesId} onNavigate={handleNavigate} />}
       {currentView === 'characters' && <Characters seriesId={seriesId} />}
       {currentView === 'scripts' && <Scripts seriesId={seriesId} onNavigate={handleNavigate} />}
       {currentView === 'assets' && <Assets seriesId={seriesId} />}
