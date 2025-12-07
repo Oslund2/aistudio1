@@ -351,7 +351,7 @@ export function Characters({ seriesId }: CharactersProps) {
 
                 {fullscreenCharacter.age && (
                   <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20">
-                    <p className="text-2xl text-white/90">
+                    <p className="text-2xl text-sky-300">
                       <span className="font-semibold text-scripps-yellow">Age:</span> {fullscreenCharacter.age}
                     </p>
                   </div>
@@ -360,14 +360,14 @@ export function Characters({ seriesId }: CharactersProps) {
                 {fullscreenCharacter.description && (
                   <div className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
                     <h3 className="text-3xl font-bold text-scripps-yellow mb-4">Description</h3>
-                    <p className="text-2xl text-white/90 leading-relaxed">{fullscreenCharacter.description}</p>
+                    <p className="text-2xl text-sky-300 leading-relaxed">{fullscreenCharacter.description}</p>
                   </div>
                 )}
 
                 {fullscreenCharacter.personality && (
                   <div className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
                     <h3 className="text-3xl font-bold text-scripps-yellow mb-4">Personality & Traits</h3>
-                    <p className="text-2xl text-white/90 leading-relaxed">{fullscreenCharacter.personality}</p>
+                    <p className="text-2xl text-sky-300 leading-relaxed">{fullscreenCharacter.personality}</p>
                   </div>
                 )}
 
@@ -377,7 +377,7 @@ export function Characters({ seriesId }: CharactersProps) {
                       <Sparkles className="w-8 h-8 text-scripps-yellow" />
                       <h3 className="text-3xl font-bold text-scripps-yellow">Clay Feature</h3>
                     </div>
-                    <p className="text-2xl text-white/90 leading-relaxed">{fullscreenCharacter.clay_features}</p>
+                    <p className="text-2xl text-sky-300 leading-relaxed">{fullscreenCharacter.clay_features}</p>
                   </div>
                 )}
 
@@ -387,7 +387,7 @@ export function Characters({ seriesId }: CharactersProps) {
                       <Volume2 className="w-8 h-8 text-scripps-yellow" />
                       <h3 className="text-3xl font-bold text-scripps-yellow">Voice Characteristics</h3>
                     </div>
-                    <p className="text-2xl text-white/90 leading-relaxed">{fullscreenCharacter.voice_characteristics}</p>
+                    <p className="text-2xl text-sky-300 leading-relaxed">{fullscreenCharacter.voice_characteristics}</p>
                   </div>
                 )}
 
