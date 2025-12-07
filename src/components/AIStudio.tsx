@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Sparkles, Wand2, FileText, Users, Image as ImageIcon, Video, Mic } from 'lucide-react';
+import { Sparkles, Wand2, FileText, Users, Image as ImageIcon, Video, Mic, AlertCircle, CheckCircle, Settings as SettingsIcon } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { Database } from '../lib/database.types';
+import { generateScriptWithGemini, checkVertexAIConfiguration } from '../services/geminiService';
+import { getUserSettings } from '../services/settingsService';
 
 type Character = Database['public']['Tables']['characters']['Row'];
 
@@ -87,10 +89,20 @@ function ScriptGeneration({ seriesId, onNavigate }: ScriptGenerationProps) {
     tone: 'comedic',
   });
   const [generating, setGenerating] = useState(false);
+  const [configStatus, setConfigStatus] = useState<{ configured: boolean; missing: string[] } | null>(null);
+  const [generationError, setGenerationError] = useState<string | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
+  const [generatedData, setGeneratedData] = useState<any>(null);
 
   useEffect(() => {
     loadCharacters();
+    checkConfiguration();
   }, [seriesId]);
+
+  const checkConfiguration = () => {
+    const status = checkVertexAIConfiguration();
+    setConfigStatus(status);
+  };
 
   const loadCharacters = async () => {
     try {
@@ -111,8 +123,76 @@ function ScriptGeneration({ seriesId, onNavigate }: ScriptGenerationProps) {
       return;
     }
 
-    setGenerating(true);
+    if (!configStatus?.configured) {
+      setGenerationError('Vertex AI is not configured. Please set up your API credentials in Settings.');
+      return;
+    }
 
+    if (formData.mainCharacters.length === 0) {
+      alert('Please select at least one character');
+      return;
+    }
+
+    setGenerating(true);
+    setGenerationError(null);
+
+    try {
+      const vocabularyArray = formData.vocabularyWords
+        .split(',')
+        .map((w) => w.trim())
+        .filter(Boolean);
+
+      const selectedCharacters = characters.filter(c =>
+        formData.mainCharacters.includes(c.id)
+      );
+
+      const settings = await getUserSettings();
+
+      const episodeData = {
+        id: crypto.randomUUID(),
+        title: formData.title,
+        synopsis: formData.plotSummary,
+        theme: formData.theme,
+        target_age_group: '6-10 years',
+        vocabulary_words: vocabularyArray.map(word => ({
+          word,
+          definition: '',
+          example_sentence: ''
+        }))
+      };
+
+      const generatedScript = await generateScriptWithGemini(
+        episodeData,
+        selectedCharacters.map(c => ({
+          id: c.id,
+          name: c.name,
+          personality_traits: c.personality_traits || [],
+          role: c.role || 'supporting',
+          voice_id: c.voice_id,
+          image_url: c.image_url
+        })),
+        settings.generation_preferences
+      );
+
+      setGeneratedData({
+        script: generatedScript,
+        episodeData,
+        selectedCharacters
+      });
+      setShowPreview(true);
+
+    } catch (error) {
+      console.error('Error generating script:', error);
+      setGenerationError(error instanceof Error ? error.message : 'Failed to generate script. Please try again.');
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const handleSaveScript = async () => {
+    if (!generatedData) return;
+
+    setGenerating(true);
     try {
       const vocabularyArray = formData.vocabularyWords
         .split(',')
@@ -121,29 +201,80 @@ function ScriptGeneration({ seriesId, onNavigate }: ScriptGenerationProps) {
 
       const scriptData = {
         series_id: seriesId,
-        title: formData.title,
+        title: generatedData.script.title,
         episode_number: formData.episodeNumber ? parseInt(formData.episodeNumber) : null,
         theme: formData.theme,
-        synopsis: formData.plotSummary,
+        synopsis: generatedData.script.synopsis,
         vocabulary_words: vocabularyArray,
         ai_generated: true,
         generation_prompt: JSON.stringify(formData),
         status: 'draft',
       };
 
-      const { data: script, error } = await supabase
+      const { data: script, error: scriptError } = await supabase
         .from('scripts')
         .insert([scriptData])
         .select()
         .single();
 
-      if (error) throw error;
+      if (scriptError) throw scriptError;
 
-      alert('Script created successfully! Note: Full AI generation integration coming soon.');
+      for (const act of generatedData.script.acts) {
+        const { data: actData, error: actError } = await supabase
+          .from('acts')
+          .insert([{
+            script_id: script.id,
+            act_number: act.act_number,
+            title: act.title,
+            description: act.description,
+            duration: act.scenes.reduce((sum: number, s: any) => sum + (s.duration_estimate || 0), 0)
+          }])
+          .select()
+          .single();
+
+        if (actError) throw actError;
+
+        for (let sceneIndex = 0; sceneIndex < act.scenes.length; sceneIndex++) {
+          const scene = act.scenes[sceneIndex];
+          const { error: sceneError } = await supabase
+            .from('scenes')
+            .insert([{
+              act_id: actData.id,
+              scene_number: sceneIndex + 1,
+              title: scene.title,
+              description: scene.description,
+              dialogue: scene.dialogue,
+              duration: scene.duration_estimate,
+              claymation_notes: scene.claymation_notes
+            }]);
+
+          if (sceneError) throw sceneError;
+        }
+      }
+
+      const { error: jobError } = await supabase
+        .from('production_jobs')
+        .insert([{
+          script_id: script.id,
+          series_id: seriesId,
+          job_type: 'ai_script_generation',
+          entity_id: script.id,
+          entity_type: 'script',
+          status: 'completed',
+          service: 'vertex_ai_gemini',
+          request_payload: formData,
+          response_data: { script: generatedData.script },
+          completed_at: new Date().toISOString()
+        }]);
+
+      if (jobError) console.error('Error logging production job:', jobError);
+
+      setShowPreview(false);
+      alert('Script saved successfully!');
       onNavigate('scripts');
     } catch (error) {
-      console.error('Error generating script:', error);
-      alert('Failed to generate script. Please try again.');
+      console.error('Error saving script:', error);
+      alert('Failed to save script. Please try again.');
     } finally {
       setGenerating(false);
     }
@@ -151,13 +282,63 @@ function ScriptGeneration({ seriesId, onNavigate }: ScriptGenerationProps) {
 
   return (
     <div className="space-y-6">
+      {!configStatus?.configured && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="w-6 h-6 text-red-600 mt-1 flex-shrink-0" />
+            <div className="flex-1">
+              <h3 className="font-semibold text-red-900 mb-1">Vertex AI Not Configured</h3>
+              <p className="text-sm text-red-800 mb-2">
+                To use AI script generation, you need to configure your Vertex AI credentials in Bolt Secrets.
+              </p>
+              <p className="text-sm text-red-800 mb-2">
+                Missing: {configStatus?.missing.join(', ')}
+              </p>
+              <button
+                onClick={() => onNavigate('settings')}
+                className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm font-medium"
+              >
+                <SettingsIcon className="w-4 h-4" />
+                Go to Settings
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {configStatus?.configured && (
+        <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+          <div className="flex items-start gap-3">
+            <CheckCircle className="w-6 h-6 text-green-600 mt-1" />
+            <div>
+              <h3 className="font-semibold text-green-900 mb-1">Vertex AI Connected</h3>
+              <p className="text-sm text-green-800">
+                Your Vertex AI credentials are configured and ready to generate scripts.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {generationError && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="w-6 h-6 text-red-600 mt-1 flex-shrink-0" />
+            <div className="flex-1">
+              <h3 className="font-semibold text-red-900 mb-1">Generation Error</h3>
+              <p className="text-sm text-red-800">{generationError}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="bg-gradient-to-r from-purple-100 to-pink-100 border border-purple-200 rounded-lg p-4">
         <div className="flex items-start gap-3">
           <Wand2 className="w-6 h-6 text-purple-600 mt-1" />
           <div>
             <h3 className="font-semibold text-purple-900 mb-1">AI-Powered Script Generation</h3>
             <p className="text-sm text-purple-800">
-              Generate complete episode scripts using Gemini 3. Provide details about your episode, select characters, and let AI create a full 22-minute script structure with acts, scenes, and dialogue.
+              Generate complete episode scripts using Vertex AI Gemini. Provide details about your episode, select characters, and let AI create a full script structure with acts, scenes, and dialogue.
             </p>
           </div>
         </div>
@@ -300,16 +481,88 @@ function ScriptGeneration({ seriesId, onNavigate }: ScriptGenerationProps) {
       <div className="pt-4">
         <button
           onClick={handleGenerate}
-          disabled={generating}
+          disabled={generating || !configStatus?.configured}
           className="w-full flex items-center justify-center gap-2 px-6 py-4 bg-gradient-to-r from-purple-500 to-pink-600 text-white rounded-lg hover:shadow-lg transition-all font-medium disabled:opacity-50 text-lg"
         >
           <Sparkles className="w-6 h-6" />
-          {generating ? 'Generating Script...' : 'Generate Episode Script'}
+          {generating ? 'Generating Script with AI...' : 'Generate Complete Episode Script'}
         </button>
-        <p className="text-xs text-gray-600 text-center mt-2">
-          Note: Full Gemini 3 integration coming soon. This will create a script template.
-        </p>
+        {configStatus?.configured && (
+          <p className="text-xs text-gray-600 text-center mt-2">
+            Using Vertex AI Gemini to generate a complete 3-act script with dialogue
+          </p>
+        )}
       </div>
+
+      {showPreview && generatedData && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+            <div className="p-6 border-b border-gray-200">
+              <h2 className="text-2xl font-bold text-gray-900">Generated Script Preview</h2>
+              <p className="text-gray-600 mt-1">{generatedData.script.title}</p>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              <div>
+                <h3 className="font-semibold text-gray-900 mb-2">Synopsis</h3>
+                <p className="text-gray-700">{generatedData.script.synopsis}</p>
+              </div>
+
+              {generatedData.script.acts.map((act: any, actIndex: number) => (
+                <div key={actIndex} className="border border-gray-200 rounded-lg p-4">
+                  <h3 className="font-semibold text-gray-900 mb-2">{act.title}</h3>
+                  <p className="text-sm text-gray-700 mb-4">{act.description}</p>
+
+                  <div className="space-y-4">
+                    {act.scenes.map((scene: any, sceneIndex: number) => (
+                      <div key={sceneIndex} className="bg-gray-50 rounded-lg p-4">
+                        <h4 className="font-medium text-gray-900 mb-2">{scene.title}</h4>
+                        <p className="text-sm text-gray-600 mb-3">{scene.description}</p>
+
+                        <div className="space-y-2">
+                          {scene.dialogue.map((line: any, lineIndex: number) => (
+                            <div key={lineIndex} className="text-sm">
+                              <span className="font-semibold text-gray-900">{line.character}:</span>{' '}
+                              <span className="text-gray-700">{line.line}</span>
+                              {line.stage_direction && (
+                                <span className="text-gray-500 italic ml-2">({line.stage_direction})</span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+
+                        {scene.claymation_notes && (
+                          <div className="mt-3 pt-3 border-t border-gray-200">
+                            <p className="text-xs text-gray-600">
+                              <span className="font-semibold">Production Notes:</span> {scene.claymation_notes}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="p-6 border-t border-gray-200 flex gap-4">
+              <button
+                onClick={() => setShowPreview(false)}
+                className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSaveScript}
+                disabled={generating}
+                className="flex-1 px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-600 text-white rounded-lg hover:shadow-lg transition-all font-medium disabled:opacity-50"
+              >
+                {generating ? 'Saving...' : 'Save Script'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
