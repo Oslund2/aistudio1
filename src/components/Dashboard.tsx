@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, TrendingUp, Clock, CheckCircle, AlertCircle, Award, Globe, Sparkles, DollarSign, Languages, Tv } from 'lucide-react';
+import { Plus, TrendingUp, Clock, CheckCircle, AlertCircle, Award, Globe, Sparkles, DollarSign, Languages, Tv, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { Logo } from './Logo';
 
@@ -15,6 +15,8 @@ interface Stats {
   assetsCount: number;
 }
 
+type FullscreenCard = 'main' | 'production' | 'monetization' | 'global' | null;
+
 export function Dashboard({ seriesId, onNavigate }: DashboardProps) {
   const [stats, setStats] = useState<Stats>({
     charactersCount: 0,
@@ -24,10 +26,22 @@ export function Dashboard({ seriesId, onNavigate }: DashboardProps) {
   });
   const [recentEpisodes, setRecentEpisodes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fullscreenCard, setFullscreenCard] = useState<FullscreenCard>(null);
 
   useEffect(() => {
     loadDashboardData();
   }, [seriesId]);
+
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && fullscreenCard) {
+        setFullscreenCard(null);
+      }
+    };
+
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [fullscreenCard]);
 
   const loadDashboardData = async () => {
     try {
@@ -149,7 +163,10 @@ export function Dashboard({ seriesId, onNavigate }: DashboardProps) {
           </div>
         </div>
 
-        <div className="mb-8 bg-gradient-to-br from-scripps-navy via-scripps-blue to-scripps-light-blue rounded-2xl shadow-2xl overflow-hidden border border-scripps-blue">
+        <div
+          className="mb-8 bg-gradient-to-br from-scripps-navy via-scripps-blue to-scripps-light-blue rounded-2xl shadow-2xl overflow-hidden border border-scripps-blue cursor-pointer hover:shadow-3xl transition-all"
+          onClick={() => setFullscreenCard('main')}
+        >
           <div className="p-8 md:p-10">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-14 h-14 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
@@ -170,7 +187,13 @@ export function Dashboard({ seriesId, onNavigate }: DashboardProps) {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20 hover:bg-white/15 transition-all">
+              <div
+                className="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20 hover:bg-white/15 transition-all cursor-pointer"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setFullscreenCard('production');
+                }}
+              >
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-12 h-12 bg-scripps-yellow/20 rounded-lg flex items-center justify-center">
                     <Tv className="w-6 h-6 text-scripps-yellow" />
@@ -199,7 +222,13 @@ export function Dashboard({ seriesId, onNavigate }: DashboardProps) {
                 </div>
               </div>
 
-              <div className="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20 hover:bg-white/15 transition-all">
+              <div
+                className="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20 hover:bg-white/15 transition-all cursor-pointer"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setFullscreenCard('monetization');
+                }}
+              >
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-12 h-12 bg-scripps-yellow/20 rounded-lg flex items-center justify-center">
                     <DollarSign className="w-6 h-6 text-scripps-yellow" />
@@ -228,7 +257,13 @@ export function Dashboard({ seriesId, onNavigate }: DashboardProps) {
                 </div>
               </div>
 
-              <div className="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20 hover:bg-white/15 transition-all">
+              <div
+                className="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20 hover:bg-white/15 transition-all cursor-pointer"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setFullscreenCard('global');
+                }}
+              >
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-12 h-12 bg-scripps-yellow/20 rounded-lg flex items-center justify-center">
                     <Globe className="w-6 h-6 text-scripps-yellow" />
@@ -375,6 +410,150 @@ export function Dashboard({ seriesId, onNavigate }: DashboardProps) {
           </div>
         </div>
       </div>
+
+      {fullscreenCard && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-8 animate-in fade-in duration-200"
+          onClick={() => setFullscreenCard(null)}
+        >
+          <button
+            onClick={() => setFullscreenCard(null)}
+            className="absolute top-6 right-6 w-12 h-12 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center text-white transition-all border border-white/20 hover:scale-110"
+            aria-label="Close fullscreen view"
+          >
+            <X className="w-6 h-6" />
+          </button>
+
+          <div
+            className="max-w-5xl w-full animate-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {fullscreenCard === 'main' && (
+              <div className="bg-gradient-to-br from-scripps-navy via-scripps-blue to-scripps-light-blue rounded-3xl shadow-2xl p-12 border border-scripps-blue">
+                <div className="flex items-center gap-4 mb-8">
+                  <div className="w-20 h-20 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center">
+                    <Award className="w-12 h-12 text-scripps-yellow" />
+                  </div>
+                  <h2 className="text-5xl font-bold text-white">Leveraging Iconic IP for Global Entertainment</h2>
+                </div>
+
+                <div className="space-y-6">
+                  <div className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
+                    <p className="text-2xl text-white/95 leading-relaxed mb-6">
+                      Leveraging the iconic <span className="font-semibold text-scripps-yellow">Scripps National Spelling Bee</span> brand, this animated series transforms historic winning words into hilarious, educational adventures.
+                    </p>
+                    <p className="text-xl text-white/90 leading-relaxed">
+                      This groundbreaking format blends new fictional characters with real-life Bee champions (secured via perpetual NIL) to expand our IP universe. Each 22-minute episode is thematically anchored by a specific winning word and designed for global scale across Scripps linear assets and streaming platforms.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {fullscreenCard === 'production' && (
+              <div className="bg-gradient-to-br from-scripps-navy via-scripps-blue to-scripps-light-blue rounded-3xl shadow-2xl p-12 border border-scripps-blue">
+                <div className="flex items-center gap-4 mb-8">
+                  <div className="w-20 h-20 bg-scripps-yellow/20 rounded-2xl flex items-center justify-center">
+                    <Tv className="w-12 h-12 text-scripps-yellow" />
+                  </div>
+                  <h2 className="text-5xl font-bold text-white">Production Format</h2>
+                </div>
+
+                <div className="space-y-6">
+                  <div className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
+                    <div className="flex items-start gap-4 mb-6">
+                      <CheckCircle className="w-8 h-8 text-scripps-yellow mt-1 flex-shrink-0" />
+                      <p className="text-2xl text-white/90 leading-relaxed">
+                        <span className="font-semibold">22-minute runtime</span> with optimized break structure
+                      </p>
+                    </div>
+                    <div className="flex items-start gap-4 mb-6">
+                      <CheckCircle className="w-8 h-8 text-scripps-yellow mt-1 flex-shrink-0" />
+                      <p className="text-2xl text-white/90 leading-relaxed">
+                        3 internal 2-minute breaks plus 1 end 2-minute break
+                      </p>
+                    </div>
+                    <div className="flex items-start gap-4">
+                      <CheckCircle className="w-8 h-8 text-scripps-yellow mt-1 flex-shrink-0" />
+                      <p className="text-2xl text-white/90 leading-relaxed">
+                        Thematically anchored by historic Spelling Bee winning words
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {fullscreenCard === 'monetization' && (
+              <div className="bg-gradient-to-br from-scripps-navy via-scripps-blue to-scripps-light-blue rounded-3xl shadow-2xl p-12 border border-scripps-blue">
+                <div className="flex items-center gap-4 mb-8">
+                  <div className="w-20 h-20 bg-scripps-yellow/20 rounded-2xl flex items-center justify-center">
+                    <DollarSign className="w-12 h-12 text-scripps-yellow" />
+                  </div>
+                  <h2 className="text-5xl font-bold text-white">Dynamic Monetization</h2>
+                </div>
+
+                <div className="space-y-6">
+                  <div className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
+                    <div className="flex items-start gap-4 mb-6">
+                      <Sparkles className="w-8 h-8 text-scripps-yellow mt-1 flex-shrink-0" />
+                      <p className="text-2xl text-white/90 leading-relaxed">
+                        <span className="font-semibold">AI-driven product placement</span> technology
+                      </p>
+                    </div>
+                    <div className="flex items-start gap-4 mb-6">
+                      <Sparkles className="w-8 h-8 text-scripps-yellow mt-1 flex-shrink-0" />
+                      <p className="text-2xl text-white/90 leading-relaxed">
+                        Swappable sponsors per market or airing
+                      </p>
+                    </div>
+                    <div className="flex items-start gap-4">
+                      <Sparkles className="w-8 h-8 text-scripps-yellow mt-1 flex-shrink-0" />
+                      <p className="text-2xl text-white/90 leading-relaxed">
+                        Interchangeable branding opportunities for maximum revenue
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {fullscreenCard === 'global' && (
+              <div className="bg-gradient-to-br from-scripps-navy via-scripps-blue to-scripps-light-blue rounded-3xl shadow-2xl p-12 border border-scripps-blue">
+                <div className="flex items-center gap-4 mb-8">
+                  <div className="w-20 h-20 bg-scripps-yellow/20 rounded-2xl flex items-center justify-center">
+                    <Globe className="w-12 h-12 text-scripps-yellow" />
+                  </div>
+                  <h2 className="text-5xl font-bold text-white">Global Scale</h2>
+                </div>
+
+                <div className="space-y-6">
+                  <div className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
+                    <div className="flex items-start gap-4 mb-6">
+                      <Languages className="w-8 h-8 text-scripps-yellow mt-1 flex-shrink-0" />
+                      <p className="text-2xl text-white/90 leading-relaxed">
+                        <span className="font-semibold">Automated localization</span> for all languages
+                      </p>
+                    </div>
+                    <div className="flex items-start gap-4 mb-6">
+                      <Languages className="w-8 h-8 text-scripps-yellow mt-1 flex-shrink-0" />
+                      <p className="text-2xl text-white/90 leading-relaxed">
+                        Distribution across Scripps linear and streaming platforms
+                      </p>
+                    </div>
+                    <div className="flex items-start gap-4">
+                      <Languages className="w-8 h-8 text-scripps-yellow mt-1 flex-shrink-0" />
+                      <p className="text-2xl text-white/90 leading-relaxed">
+                        Built for worldwide accessibility and cultural adaptation
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
