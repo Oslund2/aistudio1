@@ -116,7 +116,7 @@ export function Assets({ seriesId }: AssetsProps) {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="text-center">
-          <div className="w-16 h-16 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <div className="w-16 h-16 border-4 border-scripps-blue border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-gray-600">Loading assets...</p>
         </div>
       </div>
@@ -131,7 +131,7 @@ export function Assets({ seriesId }: AssetsProps) {
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Asset Library</h1>
             <p className="text-gray-600">Browse and manage your production assets</p>
           </div>
-          <button className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-lg hover:shadow-lg transition-all font-medium">
+          <button className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-scripps-blue to-scripps-light-blue text-white rounded-lg hover:shadow-lg transition-all font-medium">
             <Plus className="w-5 h-5" />
             Upload Asset
           </button>
@@ -146,13 +146,13 @@ export function Assets({ seriesId }: AssetsProps) {
                 placeholder="Search assets by name, description, or tags..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
               />
             </div>
             <select
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
             >
               {assetTypes.map((type) => (
                 <option key={type.id} value={type.id}>
@@ -165,16 +165,16 @@ export function Assets({ seriesId }: AssetsProps) {
 
         {filteredAssets.length === 0 ? (
           <div className="bg-white rounded-xl shadow-md p-12 text-center border border-gray-200">
-            <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Image className="w-8 h-8 text-amber-600" />
+            <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Image className="w-8 h-8 text-scripps-blue" />
             </div>
             <h3 className="text-xl font-semibold text-gray-900 mb-2">No assets yet</h3>
             <p className="text-gray-600 mb-6">Generate or upload assets to get started</p>
             <div className="flex gap-3 justify-center">
-              <button className="px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-lg hover:shadow-lg transition-all font-medium">
+              <button className="px-6 py-3 bg-gradient-to-r from-scripps-blue to-scripps-light-blue text-white rounded-lg hover:shadow-lg transition-all font-medium">
                 Upload Asset
               </button>
-              <button className="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-600 text-white rounded-lg hover:shadow-lg transition-all font-medium flex items-center gap-2">
+              <button className="px-6 py-3 bg-gradient-to-r from-scripps-navy to-scripps-blue text-white rounded-lg hover:shadow-lg transition-all font-medium flex items-center gap-2">
                 <Sparkles className="w-5 h-5" />
                 Generate with AI
               </button>

@@ -52,12 +52,12 @@ export function Episodes({ seriesId, onNavigate }: EpisodesProps) {
       case 'completed':
         return 'bg-green-500';
       case 'review':
-        return 'bg-blue-500';
+        return 'bg-scripps-blue';
       case 'assembly':
       case 'video':
       case 'voice':
       case 'assets':
-        return 'bg-amber-500';
+        return 'bg-scripps-yellow';
       default:
         return 'bg-gray-400';
     }
@@ -71,7 +71,7 @@ export function Episodes({ seriesId, onNavigate }: EpisodesProps) {
       case 'script':
         return <Clock className="w-5 h-5 text-gray-600" />;
       default:
-        return <TrendingUp className="w-5 h-5 text-amber-600" />;
+        return <TrendingUp className="w-5 h-5 text-scripps-blue" />;
     }
   };
 
@@ -119,7 +119,7 @@ export function Episodes({ seriesId, onNavigate }: EpisodesProps) {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="text-center">
-          <div className="w-16 h-16 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <div className="w-16 h-16 border-4 border-scripps-blue border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-gray-600">Loading episodes...</p>
         </div>
       </div>
@@ -136,7 +136,7 @@ export function Episodes({ seriesId, onNavigate }: EpisodesProps) {
           </div>
           <button
             onClick={() => onNavigate('ai-studio')}
-            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-lg hover:shadow-lg transition-all font-medium"
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-scripps-blue to-scripps-light-blue text-white rounded-lg hover:shadow-lg transition-all font-medium"
           >
             <Plus className="w-5 h-5" />
             New Episode
@@ -145,14 +145,14 @@ export function Episodes({ seriesId, onNavigate }: EpisodesProps) {
 
         {episodes.length === 0 ? (
           <div className="bg-white rounded-xl shadow-md p-12 text-center border border-gray-200">
-            <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Play className="w-8 h-8 text-amber-600" />
+            <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Play className="w-8 h-8 text-scripps-blue" />
             </div>
             <h3 className="text-xl font-semibold text-gray-900 mb-2">No episodes yet</h3>
             <p className="text-gray-600 mb-6">Start by creating a script to produce your first episode</p>
             <button
               onClick={() => onNavigate('ai-studio')}
-              className="px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-lg hover:shadow-lg transition-all font-medium"
+              className="px-6 py-3 bg-gradient-to-r from-scripps-blue to-scripps-light-blue text-white rounded-lg hover:shadow-lg transition-all font-medium"
             >
               Create First Episode
             </button>
@@ -165,7 +165,7 @@ export function Episodes({ seriesId, onNavigate }: EpisodesProps) {
                 className="bg-white rounded-xl shadow-md hover:shadow-lg transition-all border border-gray-200 p-6"
               >
                 <div className="flex items-start gap-6">
-                  <div className="w-40 h-24 bg-gradient-to-br from-amber-400 to-orange-500 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <div className="w-40 h-24 bg-gradient-to-br from-scripps-blue to-scripps-light-blue rounded-lg flex items-center justify-center flex-shrink-0">
                     {episode.final_video_url ? (
                       <Play className="w-12 h-12 text-white" />
                     ) : (

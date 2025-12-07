@@ -47,7 +47,7 @@ export function AIStudio({ seriesId, onNavigate }: AIStudioProps) {
                   onClick={() => setActiveTab(tab.id as any)}
                   className={`flex-1 flex items-center justify-center gap-2 px-6 py-4 font-medium transition-all ${
                     isActive
-                      ? 'text-amber-600 border-b-2 border-amber-600 bg-amber-50'
+                      ? 'text-scripps-blue border-b-2 border-scripps-blue bg-blue-50'
                       : 'text-gray-600 hover:bg-gray-50'
                   }`}
                 >
@@ -172,7 +172,7 @@ function ScriptGeneration({ seriesId, onNavigate }: ScriptGenerationProps) {
             type="text"
             value={formData.title}
             onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
             placeholder="e.g., Spell-Mageddon"
           />
         </div>
@@ -185,7 +185,7 @@ function ScriptGeneration({ seriesId, onNavigate }: ScriptGenerationProps) {
             type="number"
             value={formData.episodeNumber}
             onChange={(e) => setFormData({ ...formData, episodeNumber: e.target.value })}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
             placeholder="e.g., 1"
           />
         </div>
@@ -199,7 +199,7 @@ function ScriptGeneration({ seriesId, onNavigate }: ScriptGenerationProps) {
           type="text"
           value={formData.theme}
           onChange={(e) => setFormData({ ...formData, theme: e.target.value })}
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
           placeholder="e.g., Overcoming anxiety in competition"
         />
       </div>
@@ -229,7 +229,7 @@ function ScriptGeneration({ seriesId, onNavigate }: ScriptGenerationProps) {
                 }}
                 className={`p-3 rounded-lg border-2 transition-all text-left ${
                   isSelected
-                    ? 'border-amber-500 bg-amber-50'
+                    ? 'border-scripps-blue bg-blue-50'
                     : 'border-gray-200 hover:border-gray-300'
                 }`}
               >
@@ -244,7 +244,7 @@ function ScriptGeneration({ seriesId, onNavigate }: ScriptGenerationProps) {
             No characters available.{' '}
             <button
               onClick={() => onNavigate('characters')}
-              className="text-amber-600 hover:underline"
+              className="text-scripps-blue hover:underline"
             >
               Create characters first
             </button>
@@ -260,7 +260,7 @@ function ScriptGeneration({ seriesId, onNavigate }: ScriptGenerationProps) {
           type="text"
           value={formData.vocabularyWords}
           onChange={(e) => setFormData({ ...formData, vocabularyWords: e.target.value })}
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
           placeholder="Comma-separated words (e.g., sesquipedalian, onomatopoeia, cryptography)"
         />
         <p className="text-xs text-gray-600 mt-1">
@@ -276,7 +276,7 @@ function ScriptGeneration({ seriesId, onNavigate }: ScriptGenerationProps) {
           value={formData.plotSummary}
           onChange={(e) => setFormData({ ...formData, plotSummary: e.target.value })}
           rows={4}
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
           placeholder="Describe the main plot points, conflicts, and resolution you want in the episode..."
         />
       </div>
@@ -288,7 +288,7 @@ function ScriptGeneration({ seriesId, onNavigate }: ScriptGenerationProps) {
         <select
           value={formData.tone}
           onChange={(e) => setFormData({ ...formData, tone: e.target.value })}
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
         >
           <option value="comedic">Comedic</option>
           <option value="dramatic">Dramatic</option>
@@ -324,7 +324,7 @@ function ImageGeneration({ seriesId }: { seriesId: string | null }) {
       <p className="text-gray-600 mb-4">
         Generate character references, backgrounds, and scene images using Gemini 3
       </p>
-      <p className="text-sm text-amber-600">Coming soon...</p>
+      <p className="text-sm text-scripps-blue">Coming soon...</p>
     </div>
   );
 }
@@ -339,7 +339,7 @@ function VideoGeneration() {
       <p className="text-gray-600 mb-4">
         Create animated claymation clips using Veo 3 from static images
       </p>
-      <p className="text-sm text-amber-600">Coming soon...</p>
+      <p className="text-sm text-scripps-blue">Coming soon...</p>
     </div>
   );
 }
@@ -347,14 +347,14 @@ function VideoGeneration() {
 function VoiceGeneration({ seriesId }: { seriesId: string | null }) {
   return (
     <div className="text-center py-12">
-      <div className="w-16 h-16 bg-gradient-to-br from-orange-500 to-red-600 rounded-full flex items-center justify-center mx-auto mb-4">
+      <div className="w-16 h-16 bg-gradient-to-br from-scripps-yellow to-yellow-400 rounded-full flex items-center justify-center mx-auto mb-4">
         <Mic className="w-8 h-8 text-white" />
       </div>
       <h3 className="text-xl font-semibold text-gray-900 mb-2">Voice Generation</h3>
       <p className="text-gray-600 mb-4">
         Generate character voices and dialogue using Eleven Labs
       </p>
-      <p className="text-sm text-amber-600">Coming soon...</p>
+      <p className="text-sm text-scripps-blue">Coming soon...</p>
     </div>
   );
 }

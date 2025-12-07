@@ -9,6 +9,7 @@ import {
   Sparkles,
   Clapperboard
 } from 'lucide-react';
+import { Logo } from './Logo';
 
 interface LayoutProps {
   children: ReactNode;
@@ -28,16 +29,13 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 flex">
-      <aside className="w-64 bg-white border-r border-amber-200 flex flex-col shadow-lg">
-        <div className="p-6 border-b border-amber-200">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-amber-500 to-orange-600 rounded-lg flex items-center justify-center shadow-md">
-              <Sparkles className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-gray-900">Clayville</h1>
-              <p className="text-xs text-gray-600">AI Animation Studio</p>
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-sky-50 to-white flex">
+      <aside className="w-64 bg-white border-r border-blue-200 flex flex-col shadow-lg">
+        <div className="p-6 border-b border-blue-200">
+          <div className="flex flex-col gap-2">
+            <Logo size="medium" className="mx-auto" />
+            <div className="text-center">
+              <p className="text-xs font-medium text-scripps-navy">Animation Studio</p>
             </div>
           </div>
         </div>
@@ -53,8 +51,8 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
                 onClick={() => onNavigate(item.id)}
                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all ${
                   isActive
-                    ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md'
-                    : 'text-gray-700 hover:bg-amber-100'
+                    ? 'bg-gradient-to-r from-scripps-blue to-scripps-light-blue text-white shadow-md'
+                    : 'text-gray-700 hover:bg-blue-50'
                 }`}
               >
                 <Icon className="w-5 h-5" />
@@ -64,10 +62,10 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
           })}
         </nav>
 
-        <div className="p-4 border-t border-amber-200">
+        <div className="p-4 border-t border-blue-200">
           <button
             onClick={() => onNavigate('settings')}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 hover:bg-amber-100 transition-all"
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 hover:bg-blue-50 transition-all"
           >
             <Settings className="w-5 h-5" />
             <span className="font-medium">Settings</span>

@@ -129,7 +129,7 @@ export function Scripts({ seriesId, onNavigate }: ScriptsProps) {
       case 'approved':
         return 'bg-blue-100 text-blue-800 border-blue-200';
       case 'in_production':
-        return 'bg-amber-100 text-amber-800 border-amber-200';
+        return 'bg-yellow-100 text-yellow-800 border-yellow-200';
       default:
         return 'bg-gray-100 text-gray-800 border-gray-200';
     }
@@ -150,7 +150,7 @@ export function Scripts({ seriesId, onNavigate }: ScriptsProps) {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="text-center">
-          <div className="w-16 h-16 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <div className="w-16 h-16 border-4 border-scripps-blue border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-gray-600">Loading scripts...</p>
         </div>
       </div>
@@ -167,7 +167,7 @@ export function Scripts({ seriesId, onNavigate }: ScriptsProps) {
           </div>
           <button
             onClick={() => onNavigate('ai-studio')}
-            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-lg hover:shadow-lg transition-all font-medium"
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-scripps-blue to-scripps-light-blue text-white rounded-lg hover:shadow-lg transition-all font-medium"
           >
             <Sparkles className="w-5 h-5" />
             Generate with AI
@@ -182,21 +182,21 @@ export function Scripts({ seriesId, onNavigate }: ScriptsProps) {
               placeholder="Search scripts by title, theme, or synopsis..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
             />
           </div>
         </div>
 
         {filteredScripts.length === 0 ? (
           <div className="bg-white rounded-xl shadow-md p-12 text-center border border-gray-200">
-            <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <FileText className="w-8 h-8 text-amber-600" />
+            <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <FileText className="w-8 h-8 text-scripps-blue" />
             </div>
             <h3 className="text-xl font-semibold text-gray-900 mb-2">No scripts yet</h3>
             <p className="text-gray-600 mb-6">Generate your first episode script with AI</p>
             <button
               onClick={() => onNavigate('ai-studio')}
-              className="px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-lg hover:shadow-lg transition-all font-medium"
+              className="px-6 py-3 bg-gradient-to-r from-scripps-blue to-scripps-light-blue text-white rounded-lg hover:shadow-lg transition-all font-medium"
             >
               Generate Script with AI
             </button>
@@ -244,7 +244,7 @@ export function Scripts({ seriesId, onNavigate }: ScriptsProps) {
                         {script.vocabulary_words.slice(0, 5).map((word, index) => (
                           <span
                             key={index}
-                            className="text-xs px-2 py-1 bg-amber-50 text-amber-800 rounded border border-amber-200 font-medium"
+                            className="text-xs px-2 py-1 bg-yellow-50 text-yellow-800 rounded border border-yellow-200 font-medium"
                           >
                             {word}
                           </span>

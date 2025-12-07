@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, TrendingUp, Clock, CheckCircle, AlertCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { Logo } from './Logo';
 
 interface DashboardProps {
   onNavigate: (view: string) => void;
@@ -61,28 +62,28 @@ export function Dashboard({ onNavigate }: DashboardProps) {
       label: 'Characters',
       value: stats.charactersCount,
       icon: '🎭',
-      color: 'from-blue-500 to-cyan-600',
+      color: 'from-scripps-blue to-scripps-light-blue',
       onClick: () => onNavigate('characters'),
     },
     {
       label: 'Scripts',
       value: stats.scriptsCount,
       icon: '📝',
-      color: 'from-purple-500 to-pink-600',
+      color: 'from-scripps-navy to-scripps-blue',
       onClick: () => onNavigate('scripts'),
     },
     {
       label: 'Episodes',
       value: stats.episodesCount,
       icon: '🎬',
-      color: 'from-green-500 to-emerald-600',
+      color: 'from-scripps-light-blue to-blue-400',
       onClick: () => onNavigate('episodes'),
     },
     {
       label: 'Assets',
       value: stats.assetsCount,
       icon: '🎨',
-      color: 'from-orange-500 to-red-600',
+      color: 'from-scripps-yellow to-yellow-400',
       onClick: () => onNavigate('assets'),
     },
   ];
@@ -115,7 +116,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="text-center">
-          <div className="w-16 h-16 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <div className="w-16 h-16 border-4 border-scripps-blue border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-gray-600">Loading dashboard...</p>
         </div>
       </div>
@@ -125,9 +126,12 @@ export function Dashboard({ onNavigate }: DashboardProps) {
   return (
     <div className="p-8">
       <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-gray-900 mb-2">The Clayville Craniums</h1>
-          <p className="text-lg text-gray-600">AI-Powered Animation Production Studio</p>
+        <div className="mb-8 flex items-center gap-6">
+          <Logo size="large" />
+          <div>
+            <h1 className="text-4xl font-bold text-scripps-navy mb-2">Spelling Bee Animation Studio</h1>
+            <p className="text-lg text-gray-600">AI-Powered Animation Production</p>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
@@ -135,13 +139,13 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             <button
               key={card.label}
               onClick={card.onClick}
-              className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all p-6 text-left group border border-gray-200 hover:border-amber-300"
+              className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all p-6 text-left group border border-gray-200 hover:border-scripps-light-blue"
             >
               <div className="flex items-start justify-between mb-4">
                 <div className={`w-12 h-12 rounded-lg bg-gradient-to-br ${card.color} flex items-center justify-center text-2xl shadow-md`}>
                   {card.icon}
                 </div>
-                <TrendingUp className="w-5 h-5 text-gray-400 group-hover:text-amber-600 transition-colors" />
+                <TrendingUp className="w-5 h-5 text-gray-400 group-hover:text-scripps-blue transition-colors" />
               </div>
               <div className="text-3xl font-bold text-gray-900 mb-1">{card.value}</div>
               <div className="text-sm font-medium text-gray-600">{card.label}</div>
@@ -155,7 +159,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
               <h2 className="text-xl font-bold text-gray-900">Recent Episodes</h2>
               <button
                 onClick={() => onNavigate('episodes')}
-                className="text-sm font-medium text-amber-600 hover:text-amber-700"
+                className="text-sm font-medium text-scripps-blue hover:text-scripps-navy"
               >
                 View all
               </button>
@@ -167,7 +171,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                 <p className="text-gray-600 mb-4">No episodes yet</p>
                 <button
                   onClick={() => onNavigate('scripts')}
-                  className="px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-lg hover:shadow-lg transition-all font-medium"
+                  className="px-4 py-2 bg-gradient-to-r from-scripps-blue to-scripps-light-blue text-white rounded-lg hover:shadow-lg transition-all font-medium"
                 >
                   Create Your First Script
                 </button>
@@ -197,7 +201,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                       <div className="text-sm font-medium text-gray-900">{episode.progress_percentage}%</div>
                       <div className="w-24 h-2 bg-gray-200 rounded-full mt-1 overflow-hidden">
                         <div
-                          className="h-full bg-gradient-to-r from-amber-500 to-orange-600 rounded-full transition-all"
+                          className="h-full bg-gradient-to-r from-scripps-blue to-scripps-light-blue rounded-full transition-all"
                           style={{ width: `${episode.progress_percentage}%` }}
                         />
                       </div>
@@ -213,7 +217,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             <div className="space-y-3">
               <button
                 onClick={() => onNavigate('characters')}
-                className="w-full flex items-center gap-3 p-4 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-600 text-white hover:shadow-lg transition-all text-left"
+                className="w-full flex items-center gap-3 p-4 rounded-lg bg-gradient-to-r from-scripps-blue to-scripps-light-blue text-white hover:shadow-lg transition-all text-left"
               >
                 <Plus className="w-5 h-5" />
                 <span className="font-medium">New Character</span>
@@ -221,7 +225,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
 
               <button
                 onClick={() => onNavigate('ai-studio')}
-                className="w-full flex items-center gap-3 p-4 rounded-lg bg-gradient-to-r from-purple-500 to-pink-600 text-white hover:shadow-lg transition-all text-left"
+                className="w-full flex items-center gap-3 p-4 rounded-lg bg-gradient-to-r from-scripps-navy to-scripps-blue text-white hover:shadow-lg transition-all text-left"
               >
                 <Plus className="w-5 h-5" />
                 <span className="font-medium">Generate Script</span>
@@ -229,7 +233,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
 
               <button
                 onClick={() => onNavigate('assets')}
-                className="w-full flex items-center gap-3 p-4 rounded-lg bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:shadow-lg transition-all text-left"
+                className="w-full flex items-center gap-3 p-4 rounded-lg bg-gradient-to-r from-scripps-yellow to-yellow-400 text-gray-900 hover:shadow-lg transition-all text-left"
               >
                 <Plus className="w-5 h-5" />
                 <span className="font-medium">Create Asset</span>

@@ -41,7 +41,7 @@ export function Settings() {
                   type="text"
                   value={apiKeys.vertexAiProject}
                   onChange={(e) => setApiKeys({ ...apiKeys, vertexAiProject: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
                   placeholder="your-project-id"
                 />
               </div>
@@ -54,7 +54,7 @@ export function Settings() {
                   type="text"
                   value={apiKeys.vertexAiLocation}
                   onChange={(e) => setApiKeys({ ...apiKeys, vertexAiLocation: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
                   placeholder="us-central1"
                 />
               </div>
@@ -63,7 +63,7 @@ export function Settings() {
 
           <div className="bg-white rounded-xl shadow-md border border-gray-200 p-6">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 bg-gradient-to-br from-orange-500 to-red-600 rounded-lg flex items-center justify-center">
+              <div className="w-10 h-10 bg-gradient-to-br from-scripps-yellow to-yellow-400 rounded-lg flex items-center justify-center">
                 <Sparkles className="w-5 h-5 text-white" />
               </div>
               <div>
@@ -80,7 +80,7 @@ export function Settings() {
                 type="password"
                 value={apiKeys.elevenLabsKey}
                 onChange={(e) => setApiKeys({ ...apiKeys, elevenLabsKey: e.target.value })}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
                 placeholder="sk-..."
               />
             </div>
@@ -111,7 +111,7 @@ export function Settings() {
           <div className="flex justify-end">
             <button
               onClick={handleSave}
-              className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-lg hover:shadow-lg transition-all font-medium"
+              className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-scripps-blue to-scripps-light-blue text-white rounded-lg hover:shadow-lg transition-all font-medium"
             >
               <Save className="w-5 h-5" />
               Save Settings

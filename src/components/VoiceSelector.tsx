@@ -107,7 +107,7 @@ export function VoiceSelector({ selectedVoiceId, onVoiceSelect }: VoiceSelectorP
   if (loading) {
     return (
       <div className="flex items-center justify-center py-8">
-        <Loader2 className="w-6 h-6 text-amber-500 animate-spin" />
+        <Loader2 className="w-6 h-6 text-scripps-blue animate-spin" />
         <span className="ml-2 text-gray-600">Loading voices...</span>
       </div>
     );
@@ -145,7 +145,7 @@ export function VoiceSelector({ selectedVoiceId, onVoiceSelect }: VoiceSelectorP
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Volume2 className="w-5 h-5 text-amber-600" />
+          <Volume2 className="w-5 h-5 text-scripps-blue" />
           <span className="text-sm font-semibold text-gray-700">
             Select Voice ({voices.length} available)
           </span>
@@ -165,7 +165,7 @@ export function VoiceSelector({ selectedVoiceId, onVoiceSelect }: VoiceSelectorP
         placeholder="Search by name, gender, age, accent..."
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
-        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
       />
 
       <div className="max-h-64 overflow-y-auto space-y-2 border border-gray-200 rounded-lg p-2">
@@ -183,8 +183,8 @@ export function VoiceSelector({ selectedVoiceId, onVoiceSelect }: VoiceSelectorP
                 key={voice.voice_id}
                 className={`flex items-center justify-between p-3 rounded-lg border-2 transition-all cursor-pointer ${
                   isSelected
-                    ? 'border-amber-500 bg-amber-50'
-                    : 'border-gray-200 hover:border-amber-300 hover:bg-gray-50'
+                    ? 'border-blue-500 bg-blue-50'
+                    : 'border-gray-200 hover:border-blue-300 hover:bg-gray-50'
                 }`}
                 onClick={() => onVoiceSelect(voice.voice_id)}
               >
@@ -192,7 +192,7 @@ export function VoiceSelector({ selectedVoiceId, onVoiceSelect }: VoiceSelectorP
                   <div className="flex items-center gap-2">
                     <p className="font-medium text-gray-900 text-sm">{voice.name}</p>
                     {isSelected && (
-                      <span className="text-xs px-2 py-0.5 bg-amber-500 text-white rounded-full">
+                      <span className="text-xs px-2 py-0.5 bg-blue-500 text-white rounded-full">
                         Selected
                       </span>
                     )}
@@ -227,7 +227,7 @@ export function VoiceSelector({ selectedVoiceId, onVoiceSelect }: VoiceSelectorP
                   }}
                   className={`ml-2 p-2 rounded-lg transition-colors flex-shrink-0 ${
                     isPlaying
-                      ? 'bg-amber-500 text-white'
+                      ? 'bg-blue-500 text-white'
                       : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                   }`}
                   title="Preview voice"

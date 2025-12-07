@@ -137,7 +137,7 @@ export function Characters({ seriesId }: CharactersProps) {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="text-center">
-          <div className="w-16 h-16 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <div className="w-16 h-16 border-4 border-scripps-blue border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-gray-600">Loading characters...</p>
         </div>
       </div>
@@ -157,7 +157,7 @@ export function Characters({ seriesId }: CharactersProps) {
               setEditingCharacter(null);
               setShowForm(true);
             }}
-            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-lg hover:shadow-lg transition-all font-medium"
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-scripps-blue to-scripps-light-blue text-white rounded-lg hover:shadow-lg transition-all font-medium"
           >
             <Plus className="w-5 h-5" />
             New Character
@@ -172,15 +172,15 @@ export function Characters({ seriesId }: CharactersProps) {
               placeholder="Search characters by name, description, or tags..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
             />
           </div>
         </div>
 
         {filteredCharacters.length === 0 ? (
           <div className="bg-white rounded-xl shadow-md p-12 text-center border border-gray-200">
-            <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Sparkles className="w-8 h-8 text-amber-600" />
+            <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Sparkles className="w-8 h-8 text-scripps-blue" />
             </div>
             <h3 className="text-xl font-semibold text-gray-900 mb-2">No characters yet</h3>
             <p className="text-gray-600 mb-6">Create your first character to get started</p>
@@ -189,7 +189,7 @@ export function Characters({ seriesId }: CharactersProps) {
                 setEditingCharacter(null);
                 setShowForm(true);
               }}
-              className="px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-lg hover:shadow-lg transition-all font-medium"
+              className="px-6 py-3 bg-gradient-to-r from-scripps-blue to-scripps-light-blue text-white rounded-lg hover:shadow-lg transition-all font-medium"
             >
               Create Character
             </button>
@@ -201,7 +201,7 @@ export function Characters({ seriesId }: CharactersProps) {
                 key={character.id}
                 className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all border border-gray-200 overflow-hidden group"
               >
-                <div className="h-48 bg-gradient-to-br from-amber-400 via-orange-400 to-yellow-400 flex items-center justify-center relative">
+                <div className="h-48 bg-gradient-to-br from-scripps-blue via-scripps-light-blue to-sky-400 flex items-center justify-center relative">
                   {character.reference_image_url ? (
                     <img
                       src={character.reference_image_url}
@@ -239,7 +239,7 @@ export function Characters({ seriesId }: CharactersProps) {
                       <div className="flex items-center gap-2 mb-1">
                         <h3 className="text-lg font-bold text-gray-900">{character.name}</h3>
                         {character.eleven_labs_voice_id && (
-                          <div className="flex items-center gap-1 px-2 py-1 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-full">
+                          <div className="flex items-center gap-1 px-2 py-1 bg-gradient-to-r from-scripps-blue to-scripps-light-blue text-white rounded-full">
                             <Volume2 className="w-3 h-3" />
                             <span className="text-xs font-medium">Voice</span>
                           </div>
@@ -256,9 +256,9 @@ export function Characters({ seriesId }: CharactersProps) {
                   )}
 
                   {character.clay_features && (
-                    <div className="bg-amber-50 border border-amber-200 rounded-lg p-2 mb-3">
-                      <p className="text-xs text-amber-800 font-medium">Clay Feature:</p>
-                      <p className="text-xs text-amber-700 line-clamp-1">{character.clay_features}</p>
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-2 mb-3">
+                      <p className="text-xs text-scripps-navy font-medium">Clay Feature:</p>
+                      <p className="text-xs text-scripps-blue line-clamp-1">{character.clay_features}</p>
                     </div>
                   )}
 
@@ -400,7 +400,7 @@ function CharacterForm({ character, seriesId, onClose, onSave }: CharacterFormPr
                 required
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
                 placeholder="e.g., Barnaby"
               />
             </div>
@@ -413,7 +413,7 @@ function CharacterForm({ character, seriesId, onClose, onSave }: CharacterFormPr
                 type="number"
                 value={formData.age}
                 onChange={(e) => setFormData({ ...formData, age: e.target.value })}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
                 placeholder="e.g., 10"
               />
             </div>
@@ -427,7 +427,7 @@ function CharacterForm({ character, seriesId, onClose, onSave }: CharacterFormPr
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               rows={3}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
               placeholder="Describe the character's appearance..."
             />
           </div>
@@ -440,7 +440,7 @@ function CharacterForm({ character, seriesId, onClose, onSave }: CharacterFormPr
               value={formData.personality}
               onChange={(e) => setFormData({ ...formData, personality: e.target.value })}
               rows={3}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
               placeholder="Describe their personality, behaviors, and quirks..."
             />
           </div>
@@ -453,7 +453,7 @@ function CharacterForm({ character, seriesId, onClose, onSave }: CharacterFormPr
               value={formData.clay_features}
               onChange={(e) => setFormData({ ...formData, clay_features: e.target.value })}
               rows={2}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
               placeholder="Special claymation characteristics (e.g., head inflates when excited)"
             />
           </div>
@@ -466,12 +466,12 @@ function CharacterForm({ character, seriesId, onClose, onSave }: CharacterFormPr
               value={formData.voice_characteristics}
               onChange={(e) => setFormData({ ...formData, voice_characteristics: e.target.value })}
               rows={2}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
               placeholder="Describe the character's voice (e.g., high-pitched when nervous)"
             />
           </div>
 
-          <div className="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200 rounded-lg p-4">
+          <div className="bg-gradient-to-br from-blue-50 to-sky-50 border-2 border-blue-200 rounded-lg p-4">
             <VoiceSelector
               selectedVoiceId={selectedVoiceId}
               onVoiceSelect={setSelectedVoiceId}
@@ -486,7 +486,7 @@ function CharacterForm({ character, seriesId, onClose, onSave }: CharacterFormPr
               type="text"
               value={formData.tags}
               onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
               placeholder="Comma-separated tags (e.g., protagonist, anxious, smart)"
             />
           </div>
@@ -502,7 +502,7 @@ function CharacterForm({ character, seriesId, onClose, onSave }: CharacterFormPr
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-lg hover:shadow-lg transition-all font-medium disabled:opacity-50"
+              className="flex-1 px-6 py-3 bg-gradient-to-r from-scripps-blue to-scripps-light-blue text-white rounded-lg hover:shadow-lg transition-all font-medium disabled:opacity-50"
             >
               {saving ? 'Saving...' : character?.id ? 'Update Character' : 'Create Character'}
             </button>
