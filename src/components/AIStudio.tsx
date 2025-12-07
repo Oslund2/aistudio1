@@ -13,10 +13,11 @@ interface AIStudioProps {
 }
 
 export function AIStudio({ seriesId, onNavigate }: AIStudioProps) {
-  const [activeTab, setActiveTab] = useState<'script' | 'image' | 'video' | 'voice'>('script');
+  const [activeTab, setActiveTab] = useState<'script' | 'storyboard' | 'image' | 'video' | 'voice'>('script');
 
   const tabs = [
     { id: 'script', label: 'Script Generation', icon: FileText },
+    { id: 'storyboard', label: 'Storyboard Generation', icon: Wand2 },
     { id: 'image', label: 'Image Generation', icon: ImageIcon },
     { id: 'video', label: 'Video Generation', icon: Video },
     { id: 'voice', label: 'Voice Generation', icon: Mic },
@@ -62,6 +63,7 @@ export function AIStudio({ seriesId, onNavigate }: AIStudioProps) {
 
           <div className="p-6">
             {activeTab === 'script' && <ScriptGeneration seriesId={seriesId} onNavigate={onNavigate} />}
+            {activeTab === 'storyboard' && <StoryboardGeneration onNavigate={onNavigate} />}
             {activeTab === 'image' && <ImageGeneration seriesId={seriesId} />}
             {activeTab === 'video' && <VideoGeneration />}
             {activeTab === 'voice' && <VoiceGeneration seriesId={seriesId} />}
@@ -593,6 +595,26 @@ function VideoGeneration() {
         Create animated claymation clips using Veo 3 from static images
       </p>
       <p className="text-sm text-scripps-blue">Coming soon...</p>
+    </div>
+  );
+}
+
+function StoryboardGeneration({ onNavigate }: { onNavigate: (view: string) => void }) {
+  return (
+    <div className="text-center py-12">
+      <div className="w-16 h-16 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+        <Wand2 className="w-8 h-8 text-white" />
+      </div>
+      <h3 className="text-xl font-semibold text-gray-900 mb-2">AI Storyboard Generation</h3>
+      <p className="text-gray-600 mb-4 max-w-2xl mx-auto">
+        Transform your scripts into detailed visual storyboards. AI analyzes your scenes, breaks them down into optimal shot sequences, and generates professional production-ready shot descriptions with camera angles, compositions, and lighting notes.
+      </p>
+      <button
+        onClick={() => onNavigate('storyboard-generator')}
+        className="px-6 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 text-white rounded-lg hover:shadow-lg transition-all font-medium"
+      >
+        Go to Storyboard Generator
+      </button>
     </div>
   );
 }

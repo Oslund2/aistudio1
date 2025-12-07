@@ -440,6 +440,165 @@ export interface Database {
           completed_at?: string | null
         }
       }
+      storyboards: {
+        Row: {
+          id: string
+          script_id: string
+          series_id: string | null
+          title: string
+          status: string
+          total_shots: number
+          completed_shots: number
+          style_preferences: Json
+          generation_settings: Json
+          ai_generated: boolean
+          created_at: string
+          updated_at: string
+          completed_at: string | null
+        }
+        Insert: {
+          id?: string
+          script_id: string
+          series_id?: string | null
+          title: string
+          status?: string
+          total_shots?: number
+          completed_shots?: number
+          style_preferences?: Json
+          generation_settings?: Json
+          ai_generated?: boolean
+          created_at?: string
+          updated_at?: string
+          completed_at?: string | null
+        }
+        Update: {
+          id?: string
+          script_id?: string
+          series_id?: string | null
+          title?: string
+          status?: string
+          total_shots?: number
+          completed_shots?: number
+          style_preferences?: Json
+          generation_settings?: Json
+          ai_generated?: boolean
+          created_at?: string
+          updated_at?: string
+          completed_at?: string | null
+        }
+      }
+      storyboard_shots: {
+        Row: {
+          id: string
+          storyboard_id: string
+          scene_id: string | null
+          shot_number: number
+          scene_shot_number: number
+          shot_type: string
+          camera_angle: string
+          camera_movement: string
+          shot_description: string | null
+          composition_notes: string | null
+          character_positions: Json
+          lighting_notes: string | null
+          props_needed: string[]
+          duration_seconds: number
+          dialogue_text: string | null
+          stage_directions: string | null
+          image_prompt: string | null
+          image_url: string | null
+          thumbnail_url: string | null
+          generation_status: string
+          generation_metadata: Json
+          revision_notes: string | null
+          approved: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          storyboard_id: string
+          scene_id?: string | null
+          shot_number: number
+          scene_shot_number: number
+          shot_type?: string
+          camera_angle?: string
+          camera_movement?: string
+          shot_description?: string | null
+          composition_notes?: string | null
+          character_positions?: Json
+          lighting_notes?: string | null
+          props_needed?: string[]
+          duration_seconds?: number
+          dialogue_text?: string | null
+          stage_directions?: string | null
+          image_prompt?: string | null
+          image_url?: string | null
+          thumbnail_url?: string | null
+          generation_status?: string
+          generation_metadata?: Json
+          revision_notes?: string | null
+          approved?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          storyboard_id?: string
+          scene_id?: string | null
+          shot_number?: number
+          scene_shot_number?: number
+          shot_type?: string
+          camera_angle?: string
+          camera_movement?: string
+          shot_description?: string | null
+          composition_notes?: string | null
+          character_positions?: Json
+          lighting_notes?: string | null
+          props_needed?: string[]
+          duration_seconds?: number
+          dialogue_text?: string | null
+          stage_directions?: string | null
+          image_prompt?: string | null
+          image_url?: string | null
+          thumbnail_url?: string | null
+          generation_status?: string
+          generation_metadata?: Json
+          revision_notes?: string | null
+          approved?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+      }
+      storyboard_revisions: {
+        Row: {
+          id: string
+          storyboard_id: string
+          revision_number: number
+          created_by: string | null
+          revision_notes: string | null
+          snapshot_data: Json
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          storyboard_id: string
+          revision_number: number
+          created_by?: string | null
+          revision_notes?: string | null
+          snapshot_data?: Json
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          storyboard_id?: string
+          revision_number?: number
+          created_by?: string | null
+          revision_notes?: string | null
+          snapshot_data?: Json
+          created_at?: string
+        }
+      }
     }
   }
 }

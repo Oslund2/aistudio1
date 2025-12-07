@@ -8,11 +8,14 @@ import { Episodes } from './components/Episodes';
 import { Production } from './components/Production';
 import { AIStudio } from './components/AIStudio';
 import { Settings } from './components/Settings';
+import { StoryboardGenerator } from './components/StoryboardGenerator';
+import { StoryboardViewer } from './components/StoryboardViewer';
 import { supabase } from './lib/supabase';
 import { initializeSampleData } from './utils/sampleData';
 
 function App() {
   const [currentView, setCurrentView] = useState('dashboard');
+  const [navigationData, setNavigationData] = useState<any>(null);
   const [seriesId, setSeriesId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -58,8 +61,9 @@ function App() {
     }
   };
 
-  const handleNavigate = (view: string) => {
+  const handleNavigate = (view: string, data?: any) => {
     setCurrentView(view);
+    setNavigationData(data || null);
   };
 
   if (loading) {
@@ -82,6 +86,10 @@ function App() {
       {currentView === 'episodes' && <Episodes seriesId={seriesId} onNavigate={handleNavigate} />}
       {currentView === 'production' && <Production seriesId={seriesId} />}
       {currentView === 'ai-studio' && <AIStudio seriesId={seriesId} onNavigate={handleNavigate} />}
+      {currentView === 'storyboard-generator' && <StoryboardGenerator onNavigate={handleNavigate} />}
+      {currentView === 'storyboard-viewer' && navigationData?.storyboardId && (
+        <StoryboardViewer storyboardId={navigationData.storyboardId} onNavigate={handleNavigate} />
+      )}
       {currentView === 'settings' && <Settings />}
     </Layout>
   );

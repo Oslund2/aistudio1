@@ -7,7 +7,8 @@ import {
   PlayCircle,
   Settings,
   Sparkles,
-  Clapperboard
+  Clapperboard,
+  Camera
 } from 'lucide-react';
 import { Logo } from './Logo';
 
@@ -22,6 +23,7 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
     { id: 'dashboard', label: 'Dashboard', icon: Clapperboard },
     { id: 'characters', label: 'Characters', icon: Users },
     { id: 'scripts', label: 'Scripts', icon: FileText },
+    { id: 'storyboard-generator', label: 'Storyboards', icon: Camera },
     { id: 'assets', label: 'Asset Library', icon: Image },
     { id: 'episodes', label: 'Episodes', icon: Film },
     { id: 'production', label: 'Production', icon: PlayCircle },
@@ -43,7 +45,8 @@ export function Layout({ children, currentView, onNavigate }: LayoutProps) {
         <nav className="flex-1 p-4 space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = currentView === item.id;
+            const isActive = currentView === item.id ||
+              (item.id === 'storyboard-generator' && currentView === 'storyboard-viewer');
 
             return (
               <button
