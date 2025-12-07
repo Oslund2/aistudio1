@@ -1,8 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Plus, Search, FileText, Trash2, Edit2, CheckCircle, Clock, Sparkles } from 'lucide-react';
+import { Plus, Search, FileText, Trash2, Edit2, CheckCircle, Clock, Sparkles, Lock, Film, AlertCircle, DollarSign } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { Database } from '../lib/database.types';
 import { DeleteConfirmationModal } from './DeleteConfirmationModal';
+import { getScriptLockInfo, type ScriptLockInfo } from '../services/scriptLockingService';
+import { createEpisodeFromScript, getScriptWithDetails, validateScriptForEpisode } from '../services/episodeCreationService';
+import { calculateProductionCosts, type CostComparison as CostComparisonType, type ScriptData } from '../services/costCalculationService';
+import { CostComparison } from './CostComparison';
 
 type Script = Database['public']['Tables']['scripts']['Row'];
 
@@ -17,6 +21,15 @@ export function Scripts({ seriesId, onNavigate }: ScriptsProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [selectedScript, setSelectedScript] = useState<Script | null>(null);
+  const [scriptLocks, setScriptLocks] = useState<Map<string, ScriptLockInfo>>(new Map());
+  const [episodeCounts, setEpisodeCounts] = useState<Map<string, number>>(new Map());
+  const [createEpisodeModal, setCreateEpisodeModal] = useState<{
+    isOpen: boolean;
+    script: Script | null;
+  }>({
+    isOpen: false,
+    script: null,
+  });
   const [deleteModal, setDeleteModal] = useState<{
     isOpen: boolean;
     script: Script | null;
@@ -57,6 +70,20 @@ export function Scripts({ seriesId, onNavigate }: ScriptsProps) {
 
       if (error) throw error;
       setScripts(data || []);
+
+      const locks = new Map<string, ScriptLockInfo>();
+      const episodes = new Map<string, number>();
+
+      await Promise.all(
+        (data || []).map(async (script) => {
+          const lockInfo = await getScriptLockInfo(script.id);
+          locks.set(script.id, lockInfo);
+          episodes.set(script.id, lockInfo.associated_episodes.length);
+        })
+      );
+
+      setScriptLocks(locks);
+      setEpisodeCounts(episodes);
     } catch (error) {
       console.error('Error loading scripts:', error);
     } finally {
@@ -257,12 +284,34 @@ export function Scripts({ seriesId, onNavigate }: ScriptsProps) {
                       </div>
                     )}
 
-                    <div className="text-xs text-gray-500">
-                      Created {new Date(script.created_at).toLocaleDateString()}
+                    <div className="flex items-center gap-4 text-xs text-gray-500">
+                      <span>Created {new Date(script.created_at).toLocaleDateString()}</span>
+                      {scriptLocks.get(script.id)?.locked && (
+                        <div className="flex items-center gap-1 text-red-600">
+                          <Lock className="w-3 h-3" />
+                          <span className="font-medium">Locked by {scriptLocks.get(script.id)?.locked_by}</span>
+                        </div>
+                      )}
+                      {episodeCounts.get(script.id)! > 0 && (
+                        <div className="flex items-center gap-1 text-blue-600">
+                          <Film className="w-3 h-3" />
+                          <span className="font-medium">{episodeCounts.get(script.id)} Episode{episodeCounts.get(script.id)! > 1 ? 's' : ''}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
 
                   <div className="flex gap-2 ml-4">
+                    {script.status === 'approved' && !scriptLocks.get(script.id)?.locked && (
+                      <button
+                        onClick={() => setCreateEpisodeModal({ isOpen: true, script })}
+                        className="flex items-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors font-medium"
+                        title="Create Episode from this script"
+                      >
+                        <Film className="w-4 h-4" />
+                        Create Episode
+                      </button>
+                    )}
                     <button
                       onClick={() => setSelectedScript(script)}
                       className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
@@ -308,6 +357,18 @@ export function Scripts({ seriesId, onNavigate }: ScriptsProps) {
         }
         requireTyping={deleteModal.relatedItems.length > 0}
       />
+
+      {createEpisodeModal.isOpen && createEpisodeModal.script && (
+        <CreateEpisodeModal
+          script={createEpisodeModal.script}
+          onClose={() => setCreateEpisodeModal({ isOpen: false, script: null })}
+          onSuccess={() => {
+            setCreateEpisodeModal({ isOpen: false, script: null });
+            loadScripts();
+            onNavigate('episodes');
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -324,10 +385,21 @@ function ScriptEditor({ script, onClose, onSave }: ScriptEditorProps) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [expandedActs, setExpandedActs] = useState<Set<string>>(new Set());
+  const [lockInfo, setLockInfo] = useState<ScriptLockInfo | null>(null);
 
   useEffect(() => {
     loadScriptContent();
+    loadLockInfo();
   }, [script.id]);
+
+  const loadLockInfo = async () => {
+    try {
+      const info = await getScriptLockInfo(script.id);
+      setLockInfo(info);
+    } catch (error) {
+      console.error('Error loading lock info:', error);
+    }
+  };
 
   const loadScriptContent = async () => {
     try {
@@ -345,7 +417,7 @@ function ScriptEditor({ script, onClose, onSave }: ScriptEditorProps) {
             .from('scenes')
             .select('*')
             .eq('act_id', act.id)
-            .order('scene_number', { ascending: true });
+            .order('scene_number', { ascending: true});
 
           if (scenesError) throw scenesError;
 
@@ -466,6 +538,33 @@ function ScriptEditor({ script, onClose, onSave }: ScriptEditorProps) {
         </div>
 
         <div className="flex-1 overflow-y-auto p-6">
+          {lockInfo?.locked && (
+            <div className="bg-red-50 border-2 border-red-200 rounded-lg p-4 mb-6">
+              <div className="flex items-start gap-3">
+                <Lock className="w-6 h-6 text-red-600 mt-1 flex-shrink-0" />
+                <div className="flex-1">
+                  <h3 className="font-semibold text-red-900 mb-1">Script Locked for Production</h3>
+                  <p className="text-sm text-red-800 mb-2">
+                    This script is locked by {lockInfo.locked_by} on {new Date(lockInfo.locked_at!).toLocaleDateString()}.
+                  </p>
+                  {lockInfo.associated_episodes.length > 0 && (
+                    <div className="text-sm text-red-800">
+                      <p className="font-semibold mb-1">Associated Episodes:</p>
+                      <ul className="list-disc list-inside">
+                        {lockInfo.associated_episodes.map(ep => (
+                          <li key={ep.id}>{ep.title} ({ep.status})</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  <p className="text-xs text-red-700 mt-2">
+                    Only Directors can edit locked scripts. Changes will update episode sync status.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {loading ? (
             <div className="flex items-center justify-center py-12">
               <div className="text-center">
@@ -693,6 +792,253 @@ function ScriptEditor({ script, onClose, onSave }: ScriptEditorProps) {
             className="px-6 py-2 bg-gradient-to-r from-scripps-blue to-scripps-light-blue text-white rounded-lg hover:shadow-lg transition-all font-medium disabled:opacity-50"
           >
             {saving ? 'Saving...' : 'Save Changes'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface CreateEpisodeModalProps {
+  script: Script;
+  onClose: () => void;
+  onSuccess: () => void;
+}
+
+function CreateEpisodeModal({ script, onClose, onSuccess }: CreateEpisodeModalProps) {
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+  const [costComparison, setCostComparison] = useState<CostComparisonType | null>(null);
+  const [scriptData, setScriptData] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [episodeTitle, setEpisodeTitle] = useState(script.title);
+  const [isMultiPart, setIsMultiPart] = useState(false);
+  const [partNumber, setPartNumber] = useState(1);
+
+  useEffect(() => {
+    loadScriptAndCalculateCosts();
+  }, [script.id]);
+
+  const loadScriptAndCalculateCosts = async () => {
+    try {
+      setError(null);
+      const validation = await validateScriptForEpisode(script.id);
+
+      if (!validation.valid) {
+        setError(validation.errors.join(', '));
+        setLoading(false);
+        return;
+      }
+
+      const { script: scriptDetails, acts } = await getScriptWithDetails(script.id);
+
+      const uniqueCharacters = new Set<string>();
+      acts.forEach(act => {
+        act.scenes.forEach(scene => {
+          scene.dialogue.forEach(line => {
+            if (line.character) {
+              uniqueCharacters.add(line.character);
+            }
+          });
+        });
+      });
+
+      const data: ScriptData = {
+        runtime_minutes: scriptDetails.runtime_minutes || 22,
+        acts: acts.map(act => ({
+          scenes: act.scenes.map(scene => ({
+            dialogue: scene.dialogue || [],
+            description: scene.description || undefined,
+          })),
+        })),
+        unique_characters: Array.from(uniqueCharacters),
+      };
+
+      setScriptData({ script: scriptDetails, acts });
+      const costs = await calculateProductionCosts(data, scriptDetails.series_id);
+      setCostComparison(costs);
+    } catch (err) {
+      console.error('Error loading script:', err);
+      setError(err instanceof Error ? err.message : 'Failed to load script data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCreate = async () => {
+    setCreating(true);
+    setError(null);
+
+    try {
+      await createEpisodeFromScript(script.id, {
+        title: episodeTitle,
+        isMultiPart,
+        partNumber,
+        createdBy: 'User',
+      });
+
+      onSuccess();
+    } catch (err) {
+      console.error('Error creating episode:', err);
+      setError(err instanceof Error ? err.message : 'Failed to create episode');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+        <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between flex-shrink-0">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900">Create Episode from Script</h2>
+            <p className="text-sm text-gray-600">Review costs and create production episode</p>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+          >
+            <span className="text-xl">×</span>
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-6">
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="text-center">
+                <div className="w-12 h-12 border-4 border-scripps-blue border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                <p className="text-gray-600">Calculating costs...</p>
+              </div>
+            </div>
+          ) : error ? (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-6">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="w-6 h-6 text-red-600 mt-1" />
+                <div>
+                  <h3 className="font-semibold text-red-900 mb-1">Cannot Create Episode</h3>
+                  <p className="text-sm text-red-800">{error}</p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-3">Script Summary</h3>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                  <div>
+                    <p className="text-gray-600">Runtime</p>
+                    <p className="font-semibold text-gray-900">{scriptData?.script.runtime_minutes || 22} minutes</p>
+                  </div>
+                  <div>
+                    <p className="text-gray-600">Acts</p>
+                    <p className="font-semibold text-gray-900">{scriptData?.acts.length || 0}</p>
+                  </div>
+                  <div>
+                    <p className="text-gray-600">Scenes</p>
+                    <p className="font-semibold text-gray-900">
+                      {scriptData?.acts.reduce((sum: number, act: any) => sum + act.scenes.length, 0) || 0}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-gray-600">Characters</p>
+                    <p className="font-semibold text-gray-900">
+                      {new Set(
+                        scriptData?.acts.flatMap((act: any) =>
+                          act.scenes.flatMap((scene: any) =>
+                            scene.dialogue.map((d: any) => d.character)
+                          )
+                        ) || []
+                      ).size}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {costComparison && (
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-3">Production Cost Analysis</h3>
+                  <CostComparison comparison={costComparison} showDetailed={true} />
+                </div>
+              )}
+
+              <div className="bg-gray-50 border border-gray-200 rounded-lg p-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Episode Settings</h3>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Episode Title
+                    </label>
+                    <input
+                      type="text"
+                      value={episodeTitle}
+                      onChange={(e) => setEpisodeTitle(e.target.value)}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
+                      placeholder="Episode title"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="checkbox"
+                      id="multiPart"
+                      checked={isMultiPart}
+                      onChange={(e) => setIsMultiPart(e.target.checked)}
+                      className="w-4 h-4 text-scripps-blue focus:ring-scripps-blue border-gray-300 rounded"
+                    />
+                    <label htmlFor="multiPart" className="text-sm font-medium text-gray-700">
+                      Multi-part episode (cliff hanger or continuation)
+                    </label>
+                  </div>
+
+                  {isMultiPart && (
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">
+                        Part Number
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        value={partNumber}
+                        onChange={(e) => setPartNumber(parseInt(e.target.value) || 1)}
+                        className="w-32 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-scripps-blue focus:border-transparent"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                <div className="flex items-start gap-3">
+                  <AlertCircle className="w-5 h-5 text-yellow-600 mt-0.5" />
+                  <div className="text-sm text-yellow-800">
+                    <p className="font-semibold mb-1">Important Notes:</p>
+                    <ul className="list-disc list-inside space-y-1">
+                      <li>Creating an episode will lock the script for editing</li>
+                      <li>Only Directors can modify locked scripts</li>
+                      <li>The script content will be snapshotted for this episode</li>
+                      <li>Cost estimates are based on current AI service pricing</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="border-t border-gray-200 px-6 py-4 bg-gray-50 flex justify-end gap-3 flex-shrink-0">
+          <button
+            onClick={onClose}
+            className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-all font-medium"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleCreate}
+            disabled={creating || loading || !!error || !episodeTitle}
+            className="flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg hover:shadow-lg transition-all font-medium disabled:opacity-50"
+          >
+            <Film className="w-5 h-5" />
+            {creating ? 'Creating Episode...' : 'Create Episode'}
           </button>
         </div>
       </div>
