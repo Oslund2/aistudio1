@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Search, FileText, Trash2, Edit2, CheckCircle, Clock, Sparkles, Lock, Film, AlertCircle, DollarSign } from 'lucide-react';
+import { Plus, Search, FileText, Trash2, Edit2, CheckCircle, Clock, Sparkles, Lock, Film, AlertCircle, DollarSign, ArrowRight, Zap } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { Database } from '../lib/database.types';
 import { DeleteConfirmationModal } from './DeleteConfirmationModal';
@@ -149,6 +149,33 @@ export function Scripts({ seriesId, onNavigate }: ScriptsProps) {
     setDeleteModal({ isOpen: false, script: null, relatedItems: [] });
   };
 
+  const handleApproveScript = async (scriptId: string) => {
+    try {
+      const { error } = await supabase
+        .from('scripts')
+        .update({ status: 'approved' })
+        .eq('id', scriptId);
+
+      if (error) throw error;
+
+      setScripts((prev) =>
+        prev.map((s) =>
+          s.id === scriptId ? { ...s, status: 'approved' } : s
+        )
+      );
+    } catch (error) {
+      console.error('Error approving script:', error);
+      alert('Failed to approve script. Please try again.');
+    }
+  };
+
+  const handleApproveAndCreateEpisode = async (script: Script) => {
+    await handleApproveScript(script.id);
+    setTimeout(() => {
+      setCreateEpisodeModal({ isOpen: true, script: { ...script, status: 'approved' } });
+    }, 300);
+  };
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'completed':
@@ -213,6 +240,93 @@ export function Scripts({ seriesId, onNavigate }: ScriptsProps) {
             />
           </div>
         </div>
+
+        {(() => {
+          const approvedScripts = scripts.filter(s => s.status === 'approved' && !scriptLocks.get(s.id)?.locked);
+          const draftScripts = scripts.filter(s => s.status === 'draft');
+
+          if (approvedScripts.length > 0 || draftScripts.length > 0) {
+            return (
+              <div className="mb-6 space-y-4">
+                {approvedScripts.length > 0 && (
+                  <div className="bg-gradient-to-r from-green-50 to-blue-50 border-2 border-green-200 rounded-xl p-6">
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-green-500 rounded-lg flex items-center justify-center">
+                          <Film className="w-6 h-6 text-white" />
+                        </div>
+                        <div>
+                          <h3 className="text-lg font-bold text-gray-900">Ready to Produce</h3>
+                          <p className="text-sm text-gray-600">
+                            {approvedScripts.length} approved script{approvedScripts.length !== 1 ? 's' : ''} ready to become episode{approvedScripts.length !== 1 ? 's' : ''}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-xs text-gray-600 mb-1">Next Step</div>
+                        <div className="flex items-center gap-2 text-sm font-semibold text-green-700">
+                          <span>Create Episode</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </div>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {approvedScripts.slice(0, 6).map((script) => (
+                        <div
+                          key={script.id}
+                          className="bg-white rounded-lg p-4 border border-green-200 hover:border-green-300 hover:shadow-md transition-all"
+                        >
+                          <div className="flex items-start justify-between mb-2">
+                            <h4 className="font-semibold text-gray-900 text-sm">{script.title}</h4>
+                            <CheckCircle className="w-4 h-4 text-green-600 flex-shrink-0 ml-2" />
+                          </div>
+                          <div className="text-xs text-gray-600 mb-3">
+                            S{script.season_number}E{script.episode_number} • {script.runtime_minutes} min
+                          </div>
+                          <button
+                            onClick={() => setCreateEpisodeModal({ isOpen: true, script })}
+                            className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors font-medium text-sm"
+                          >
+                            <Film className="w-4 h-4" />
+                            Create Episode
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    {approvedScripts.length > 6 && (
+                      <div className="mt-4 text-center text-sm text-gray-600">
+                        +{approvedScripts.length - 6} more approved scripts below
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {draftScripts.length > 0 && (
+                  <div className="bg-blue-50 border border-blue-200 rounded-xl p-5">
+                    <div className="flex items-center gap-3 mb-2">
+                      <AlertCircle className="w-5 h-5 text-blue-600" />
+                      <h4 className="font-semibold text-gray-900">Workflow Tip</h4>
+                    </div>
+                    <p className="text-sm text-gray-700 mb-1">
+                      You have <span className="font-semibold text-blue-700">{draftScripts.length} draft script{draftScripts.length !== 1 ? 's' : ''}</span>.
+                      Scripts must be approved before creating episodes.
+                    </p>
+                    <div className="flex items-center gap-2 text-xs text-gray-600 mt-2">
+                      <span className="px-2 py-1 bg-gray-200 rounded">Draft</span>
+                      <ArrowRight className="w-3 h-3" />
+                      <span className="px-2 py-1 bg-blue-200 rounded">Approved</span>
+                      <ArrowRight className="w-3 h-3" />
+                      <span className="px-2 py-1 bg-green-200 rounded">Create Episode</span>
+                      <ArrowRight className="w-3 h-3" />
+                      <span className="px-2 py-1 bg-red-200 rounded">Locked</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          }
+          return null;
+        })()}
 
         {filteredScripts.length === 0 ? (
           <div className="bg-white rounded-xl shadow-md p-12 text-center border border-gray-200">
@@ -302,6 +416,26 @@ export function Scripts({ seriesId, onNavigate }: ScriptsProps) {
                   </div>
 
                   <div className="flex gap-2 ml-4">
+                    {script.status === 'draft' && !scriptLocks.get(script.id)?.locked && (
+                      <>
+                        <button
+                          onClick={() => handleApproveScript(script.id)}
+                          className="flex items-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors font-medium"
+                          title="Approve this script for production"
+                        >
+                          <CheckCircle className="w-4 h-4" />
+                          Approve
+                        </button>
+                        <button
+                          onClick={() => handleApproveAndCreateEpisode(script)}
+                          className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-500 to-green-500 text-white rounded-lg hover:shadow-lg transition-all font-medium"
+                          title="Approve script and immediately create episode"
+                        >
+                          <Zap className="w-4 h-4" />
+                          Quick Create
+                        </button>
+                      </>
+                    )}
                     {script.status === 'approved' && !scriptLocks.get(script.id)?.locked && (
                       <button
                         onClick={() => setCreateEpisodeModal({ isOpen: true, script })}
@@ -315,12 +449,14 @@ export function Scripts({ seriesId, onNavigate }: ScriptsProps) {
                     <button
                       onClick={() => setSelectedScript(script)}
                       className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                      title="Edit script"
                     >
                       <Edit2 className="w-5 h-5 text-gray-600" />
                     </button>
                     <button
                       onClick={() => handleDeleteClick(script)}
                       className="p-2 hover:bg-red-50 rounded-lg transition-colors"
+                      title="Delete script"
                     >
                       <Trash2 className="w-5 h-5 text-red-600" />
                     </button>

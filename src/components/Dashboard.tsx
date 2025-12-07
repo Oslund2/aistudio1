@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, TrendingUp, Clock, CheckCircle, AlertCircle, Award, Globe, Sparkles, DollarSign, Languages, Tv, X } from 'lucide-react';
+import { Plus, TrendingUp, Clock, CheckCircle, AlertCircle, Award, Globe, Sparkles, DollarSign, Languages, Tv, X, FileText, Film, ArrowRight } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { Logo } from './Logo';
 
@@ -15,6 +15,13 @@ interface Stats {
   assetsCount: number;
 }
 
+interface PipelineStats {
+  draftScripts: number;
+  approvedScripts: number;
+  episodesInProduction: number;
+  completedEpisodes: number;
+}
+
 type FullscreenCard = 'main' | 'production' | 'monetization' | 'global' | null;
 
 export function Dashboard({ seriesId, onNavigate }: DashboardProps) {
@@ -23,6 +30,12 @@ export function Dashboard({ seriesId, onNavigate }: DashboardProps) {
     scriptsCount: 0,
     episodesCount: 0,
     assetsCount: 0,
+  });
+  const [pipelineStats, setPipelineStats] = useState<PipelineStats>({
+    draftScripts: 0,
+    approvedScripts: 0,
+    episodesInProduction: 0,
+    completedEpisodes: 0,
   });
   const [recentEpisodes, setRecentEpisodes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -55,20 +68,43 @@ export function Dashboard({ seriesId, onNavigate }: DashboardProps) {
         .order('created_at', { ascending: false })
         .limit(5);
 
+      let draftScriptsQuery = supabase.from('scripts').select('id', { count: 'exact', head: true }).eq('status', 'draft');
+      let approvedScriptsQuery = supabase.from('scripts').select('id', { count: 'exact', head: true }).eq('status', 'approved');
+      let inProductionQuery = supabase.from('episodes').select('id', { count: 'exact', head: true }).neq('status', 'completed');
+      let completedEpisodesQuery = supabase.from('episodes').select('id', { count: 'exact', head: true }).eq('status', 'completed');
+
       if (seriesId) {
         charactersQuery = charactersQuery.eq('series_id', seriesId);
         scriptsQuery = scriptsQuery.eq('series_id', seriesId);
         episodesQuery = episodesQuery.eq('series_id', seriesId);
         assetsQuery = assetsQuery.eq('series_id', seriesId);
         recentEpisodesQuery = recentEpisodesQuery.eq('series_id', seriesId);
+        draftScriptsQuery = draftScriptsQuery.eq('series_id', seriesId);
+        approvedScriptsQuery = approvedScriptsQuery.eq('series_id', seriesId);
+        inProductionQuery = inProductionQuery.eq('series_id', seriesId);
+        completedEpisodesQuery = completedEpisodesQuery.eq('series_id', seriesId);
       }
 
-      const [charactersRes, scriptsRes, episodesRes, assetsRes, recentEpisodesRes] = await Promise.all([
+      const [
+        charactersRes,
+        scriptsRes,
+        episodesRes,
+        assetsRes,
+        recentEpisodesRes,
+        draftScriptsRes,
+        approvedScriptsRes,
+        inProductionRes,
+        completedEpisodesRes,
+      ] = await Promise.all([
         charactersQuery,
         scriptsQuery,
         episodesQuery,
         assetsQuery,
         recentEpisodesQuery,
+        draftScriptsQuery,
+        approvedScriptsQuery,
+        inProductionQuery,
+        completedEpisodesQuery,
       ]);
 
       setStats({
@@ -76,6 +112,13 @@ export function Dashboard({ seriesId, onNavigate }: DashboardProps) {
         scriptsCount: scriptsRes.count || 0,
         episodesCount: episodesRes.count || 0,
         assetsCount: assetsRes.count || 0,
+      });
+
+      setPipelineStats({
+        draftScripts: draftScriptsRes.count || 0,
+        approvedScripts: approvedScriptsRes.count || 0,
+        episodesInProduction: inProductionRes.count || 0,
+        completedEpisodes: completedEpisodesRes.count || 0,
       });
 
       setRecentEpisodes(recentEpisodesRes.data || []);
@@ -312,6 +355,119 @@ export function Dashboard({ seriesId, onNavigate }: DashboardProps) {
               <div className="text-sm font-medium text-gray-600">{card.label}</div>
             </button>
           ))}
+        </div>
+
+        <div className="bg-gradient-to-r from-blue-50 to-green-50 rounded-xl shadow-md p-6 border-2 border-blue-200 mb-8">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-scripps-blue rounded-lg flex items-center justify-center">
+                <TrendingUp className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-gray-900">Production Pipeline</h2>
+                <p className="text-sm text-gray-600">Script-to-Episode workflow overview</p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => onNavigate('scripts')}
+                className="text-sm font-medium text-scripps-blue hover:text-scripps-navy transition-colors"
+              >
+                View Scripts
+              </button>
+              <span className="text-gray-400">|</span>
+              <button
+                onClick={() => onNavigate('episodes')}
+                className="text-sm font-medium text-scripps-blue hover:text-scripps-navy transition-colors"
+              >
+                View Episodes
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <button
+              onClick={() => onNavigate('scripts')}
+              className="bg-white rounded-lg p-5 border-2 border-gray-200 hover:border-gray-300 hover:shadow-md transition-all text-left group"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center group-hover:bg-gray-200 transition-colors">
+                  <FileText className="w-5 h-5 text-gray-600" />
+                </div>
+                <div className="text-3xl font-bold text-gray-900">{pipelineStats.draftScripts}</div>
+              </div>
+              <div className="text-sm font-semibold text-gray-700 mb-1">Draft Scripts</div>
+              <div className="text-xs text-gray-500">Needs approval</div>
+            </button>
+
+            <button
+              onClick={() => onNavigate('scripts')}
+              className="bg-white rounded-lg p-5 border-2 border-blue-200 hover:border-blue-300 hover:shadow-md transition-all text-left group relative"
+            >
+              <div className="absolute -left-3 top-1/2 -translate-y-1/2">
+                <ArrowRight className="w-6 h-6 text-blue-400" />
+              </div>
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center group-hover:bg-blue-200 transition-colors">
+                  <CheckCircle className="w-5 h-5 text-blue-600" />
+                </div>
+                <div className="text-3xl font-bold text-blue-700">{pipelineStats.approvedScripts}</div>
+              </div>
+              <div className="text-sm font-semibold text-gray-700 mb-1">Approved Scripts</div>
+              <div className="text-xs text-blue-600 font-medium">Ready to produce!</div>
+            </button>
+
+            <button
+              onClick={() => onNavigate('episodes')}
+              className="bg-white rounded-lg p-5 border-2 border-yellow-200 hover:border-yellow-300 hover:shadow-md transition-all text-left group relative"
+            >
+              <div className="absolute -left-3 top-1/2 -translate-y-1/2">
+                <ArrowRight className="w-6 h-6 text-yellow-400" />
+              </div>
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-10 h-10 bg-yellow-100 rounded-lg flex items-center justify-center group-hover:bg-yellow-200 transition-colors">
+                  <Film className="w-5 h-5 text-yellow-600" />
+                </div>
+                <div className="text-3xl font-bold text-yellow-700">{pipelineStats.episodesInProduction}</div>
+              </div>
+              <div className="text-sm font-semibold text-gray-700 mb-1">In Production</div>
+              <div className="text-xs text-yellow-600 font-medium">Active episodes</div>
+            </button>
+
+            <button
+              onClick={() => onNavigate('episodes')}
+              className="bg-white rounded-lg p-5 border-2 border-green-200 hover:border-green-300 hover:shadow-md transition-all text-left group relative"
+            >
+              <div className="absolute -left-3 top-1/2 -translate-y-1/2">
+                <ArrowRight className="w-6 h-6 text-green-400" />
+              </div>
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center group-hover:bg-green-200 transition-colors">
+                  <CheckCircle className="w-5 h-5 text-green-600" />
+                </div>
+                <div className="text-3xl font-bold text-green-700">{pipelineStats.completedEpisodes}</div>
+              </div>
+              <div className="text-sm font-semibold text-gray-700 mb-1">Completed</div>
+              <div className="text-xs text-green-600 font-medium">Ready to air!</div>
+            </button>
+          </div>
+
+          {pipelineStats.approvedScripts > 0 && (
+            <div className="mt-4 p-4 bg-blue-100 border border-blue-300 rounded-lg">
+              <div className="flex items-center gap-3">
+                <AlertCircle className="w-5 h-5 text-blue-700 flex-shrink-0" />
+                <p className="text-sm text-blue-800">
+                  <span className="font-semibold">{pipelineStats.approvedScripts} approved script{pipelineStats.approvedScripts !== 1 ? 's are' : ' is'}</span> ready to become episode{pipelineStats.approvedScripts !== 1 ? 's' : ''}!
+                  <button
+                    onClick={() => onNavigate('scripts')}
+                    className="ml-2 underline hover:no-underline font-medium"
+                  >
+                    View Scripts
+                  </button>
+                </p>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

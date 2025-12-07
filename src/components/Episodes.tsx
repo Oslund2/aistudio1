@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react';
-import { Play, Plus, Clock, CheckCircle, AlertCircle, TrendingUp, Trash2, RefreshCw, FileText, DollarSign, Film } from 'lucide-react';
+import { Play, Plus, Clock, CheckCircle, AlertCircle, TrendingUp, Trash2, RefreshCw, FileText, DollarSign, Film, ArrowRight, Sparkles } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { Database } from '../lib/database.types';
 import { DeleteConfirmationModal } from './DeleteConfirmationModal';
-import { syncEpisodeFromScript } from '../services/episodeCreationService';
+import { syncEpisodeFromScript, createEpisodeFromScript } from '../services/episodeCreationService';
 import { CostComparison } from './CostComparison';
 import type { CostComparison as CostComparisonType } from '../services/costCalculationService';
 
 type Episode = Database['public']['Tables']['episodes']['Row'];
+type Script = Database['public']['Tables']['scripts']['Row'];
 
 interface EpisodesProps {
   seriesId: string | null;
@@ -20,6 +21,8 @@ export function Episodes({ seriesId, onNavigate }: EpisodesProps) {
   const [scriptTitles, setScriptTitles] = useState<Map<string, string>>(new Map());
   const [syncing, setSyncing] = useState<string | null>(null);
   const [costViewEpisode, setCostViewEpisode] = useState<Episode | null>(null);
+  const [availableScripts, setAvailableScripts] = useState<Script[]>([]);
+  const [creatingEpisode, setCreatingEpisode] = useState<string | null>(null);
   const [deleteModal, setDeleteModal] = useState<{
     isOpen: boolean;
     episode: Episode | null;
@@ -64,6 +67,25 @@ export function Episodes({ seriesId, onNavigate }: EpisodesProps) {
         })
       );
       setScriptTitles(titles);
+
+      let scriptsQuery = supabase
+        .from('scripts')
+        .select('*')
+        .eq('status', 'approved')
+        .order('created_at', { ascending: false });
+
+      if (seriesId) {
+        scriptsQuery = scriptsQuery.eq('series_id', seriesId);
+      }
+
+      const { data: scriptsData } = await scriptsQuery;
+
+      const scriptsWithoutEpisodes = (scriptsData || []).filter(script => {
+        const hasEpisode = (data || []).some(ep => ep.script_id === script.id);
+        return !hasEpisode;
+      });
+
+      setAvailableScripts(scriptsWithoutEpisodes);
     } catch (error) {
       console.error('Error loading episodes:', error);
     } finally {
@@ -82,6 +104,25 @@ export function Episodes({ seriesId, onNavigate }: EpisodesProps) {
       alert(err instanceof Error ? err.message : 'Failed to sync episode');
     } finally {
       setSyncing(null);
+    }
+  };
+
+  const handleQuickCreateEpisode = async (scriptId: string, scriptTitle: string) => {
+    setCreatingEpisode(scriptId);
+    try {
+      await createEpisodeFromScript(scriptId, {
+        title: scriptTitle,
+        isMultiPart: false,
+        partNumber: 1,
+        createdBy: 'User',
+      });
+      await loadEpisodes();
+      alert('Episode created successfully!');
+    } catch (err) {
+      console.error('Error creating episode:', err);
+      alert(err instanceof Error ? err.message : 'Failed to create episode');
+    } finally {
+      setCreatingEpisode(null);
     }
   };
 
@@ -194,19 +235,124 @@ export function Episodes({ seriesId, onNavigate }: EpisodesProps) {
           </button>
         </div>
 
+        {availableScripts.length > 0 && (
+          <div className="mb-6 bg-gradient-to-r from-blue-50 to-green-50 border-2 border-blue-200 rounded-xl p-6">
+            <div className="flex items-start justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center">
+                  <FileText className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900">Available Scripts</h3>
+                  <p className="text-sm text-gray-600">
+                    {availableScripts.length} approved script{availableScripts.length !== 1 ? 's' : ''} ready to become episode{availableScripts.length !== 1 ? 's' : ''}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => onNavigate('scripts')}
+                className="flex items-center gap-2 text-sm font-medium text-blue-700 hover:text-blue-900 transition-colors"
+              >
+                <span>View All Scripts</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {availableScripts.map((script) => (
+                <div
+                  key={script.id}
+                  className="bg-white rounded-lg p-4 border border-blue-200 hover:border-blue-300 hover:shadow-md transition-all"
+                >
+                  <div className="flex items-start justify-between mb-2">
+                    <h4 className="font-semibold text-gray-900 text-sm">{script.title}</h4>
+                    {script.ai_generated && (
+                      <div className="flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-purple-100 text-purple-800 border border-purple-200 flex-shrink-0 ml-2">
+                        <Sparkles className="w-3 h-3" />
+                        <span className="font-medium">AI</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="text-xs text-gray-600 mb-2">
+                    S{script.season_number}E{script.episode_number} • {script.runtime_minutes} min
+                  </div>
+                  {script.synopsis && (
+                    <p className="text-xs text-gray-700 mb-3 line-clamp-2">{script.synopsis}</p>
+                  )}
+                  <button
+                    onClick={() => handleQuickCreateEpisode(script.id, script.title)}
+                    disabled={creatingEpisode === script.id}
+                    className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-gradient-to-r from-blue-500 to-green-500 text-white rounded-lg hover:shadow-lg transition-all font-medium text-sm disabled:opacity-50"
+                  >
+                    {creatingEpisode === script.id ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        Creating...
+                      </>
+                    ) : (
+                      <>
+                        <Film className="w-4 h-4" />
+                        Create Episode
+                      </>
+                    )}
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-4 flex items-center gap-2 text-xs text-gray-600">
+              <AlertCircle className="w-4 h-4" />
+              <span>
+                These scripts are approved and ready for production. Creating an episode will lock the script from further edits.
+              </span>
+            </div>
+          </div>
+        )}
+
         {episodes.length === 0 ? (
           <div className="bg-white rounded-xl shadow-md p-12 text-center border border-gray-200">
             <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <Play className="w-8 h-8 text-scripps-blue" />
             </div>
             <h3 className="text-xl font-semibold text-gray-900 mb-2">No episodes yet</h3>
-            <p className="text-gray-600 mb-6">Start by creating a script to produce your first episode</p>
-            <button
-              onClick={() => onNavigate('ai-studio')}
-              className="px-6 py-3 bg-gradient-to-r from-scripps-blue to-scripps-light-blue text-white rounded-lg hover:shadow-lg transition-all font-medium"
-            >
-              Create First Episode
-            </button>
+            <p className="text-gray-600 mb-6">
+              {availableScripts.length > 0
+                ? 'Create your first episode from the approved scripts above'
+                : 'Start by creating and approving a script to produce your first episode'}
+            </p>
+            {availableScripts.length === 0 && (
+              <>
+                <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200 max-w-md mx-auto">
+                  <div className="flex items-center gap-2 text-sm text-gray-700 mb-2">
+                    <span className="flex items-center gap-1 px-2 py-1 bg-gray-200 rounded text-xs">
+                      1. Create Script
+                    </span>
+                    <ArrowRight className="w-3 h-3" />
+                    <span className="flex items-center gap-1 px-2 py-1 bg-blue-200 rounded text-xs">
+                      2. Approve Script
+                    </span>
+                    <ArrowRight className="w-3 h-3" />
+                    <span className="flex items-center gap-1 px-2 py-1 bg-green-200 rounded text-xs">
+                      3. Create Episode
+                    </span>
+                  </div>
+                </div>
+                <div className="flex gap-3 justify-center">
+                  <button
+                    onClick={() => onNavigate('scripts')}
+                    className="px-6 py-3 bg-white text-scripps-blue border-2 border-scripps-blue rounded-lg hover:bg-blue-50 transition-all font-medium"
+                  >
+                    View Scripts
+                  </button>
+                  <button
+                    onClick={() => onNavigate('ai-studio')}
+                    className="px-6 py-3 bg-gradient-to-r from-scripps-blue to-scripps-light-blue text-white rounded-lg hover:shadow-lg transition-all font-medium"
+                  >
+                    Generate New Script
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6">
