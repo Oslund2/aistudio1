@@ -18,6 +18,7 @@ export function Characters({ seriesId }: CharactersProps) {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingCharacter, setEditingCharacter] = useState<Character | null>(null);
+  const [fullscreenCharacter, setFullscreenCharacter] = useState<Character | null>(null);
   const [deleteModal, setDeleteModal] = useState<{
     isOpen: boolean;
     character: Character | null;
@@ -45,6 +46,17 @@ export function Characters({ seriesId }: CharactersProps) {
       setFilteredCharacters(characters);
     }
   }, [searchQuery, characters]);
+
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && fullscreenCharacter) {
+        setFullscreenCharacter(null);
+      }
+    };
+
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [fullscreenCharacter]);
 
   const loadCharacters = async () => {
     try {
@@ -199,7 +211,8 @@ export function Characters({ seriesId }: CharactersProps) {
             {filteredCharacters.map((character) => (
               <div
                 key={character.id}
-                className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all border border-gray-200 overflow-hidden group"
+                className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all border border-gray-200 overflow-hidden group cursor-pointer"
+                onClick={() => setFullscreenCharacter(character)}
               >
                 <div className="h-48 bg-gradient-to-br from-scripps-blue via-scripps-light-blue to-sky-400 flex items-center justify-center relative">
                   {character.reference_image_url ? (
@@ -213,19 +226,28 @@ export function Characters({ seriesId }: CharactersProps) {
                   )}
                   <div className="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button
-                      onClick={() => handleEdit(character)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleEdit(character);
+                      }}
                       className="p-2 bg-white rounded-lg shadow-md hover:bg-gray-50"
                     >
                       <Edit2 className="w-4 h-4 text-gray-700" />
                     </button>
                     <button
-                      onClick={() => handleDuplicate(character)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDuplicate(character);
+                      }}
                       className="p-2 bg-white rounded-lg shadow-md hover:bg-gray-50"
                     >
                       <Copy className="w-4 h-4 text-gray-700" />
                     </button>
                     <button
-                      onClick={() => handleDeleteClick(character)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteClick(character);
+                      }}
                       className="p-2 bg-white rounded-lg shadow-md hover:bg-red-50"
                     >
                       <Trash2 className="w-4 h-4 text-red-600" />
@@ -285,6 +307,110 @@ export function Characters({ seriesId }: CharactersProps) {
           </div>
         )}
       </div>
+
+      {fullscreenCharacter && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-8 animate-in fade-in duration-200"
+          onClick={() => setFullscreenCharacter(null)}
+        >
+          <button
+            onClick={() => setFullscreenCharacter(null)}
+            className="absolute top-6 right-6 w-12 h-12 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center text-white transition-all border border-white/20 hover:scale-110"
+            aria-label="Close fullscreen view"
+          >
+            <X className="w-6 h-6" />
+          </button>
+
+          <div
+            className="max-w-6xl w-full max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-gradient-to-br from-scripps-navy via-scripps-blue to-scripps-light-blue rounded-3xl shadow-2xl overflow-hidden border border-scripps-blue">
+              <div className="h-96 bg-gradient-to-br from-scripps-blue via-scripps-light-blue to-sky-400 flex items-center justify-center relative">
+                {fullscreenCharacter.reference_image_url ? (
+                  <img
+                    src={fullscreenCharacter.reference_image_url}
+                    alt={fullscreenCharacter.name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="text-9xl">🎭</div>
+                )}
+              </div>
+
+              <div className="p-12 space-y-8">
+                <div className="flex items-center gap-4">
+                  <h2 className="text-6xl font-bold text-white flex-1">{fullscreenCharacter.name}</h2>
+                  {fullscreenCharacter.eleven_labs_voice_id && (
+                    <div className="flex items-center gap-2 px-4 py-2 bg-scripps-yellow/20 rounded-2xl border border-scripps-yellow/30">
+                      <Volume2 className="w-6 h-6 text-scripps-yellow" />
+                      <span className="text-xl font-semibold text-white">Voice Enabled</span>
+                    </div>
+                  )}
+                </div>
+
+                {fullscreenCharacter.age && (
+                  <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20">
+                    <p className="text-2xl text-white/90">
+                      <span className="font-semibold text-scripps-yellow">Age:</span> {fullscreenCharacter.age}
+                    </p>
+                  </div>
+                )}
+
+                {fullscreenCharacter.description && (
+                  <div className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
+                    <h3 className="text-3xl font-bold text-scripps-yellow mb-4">Description</h3>
+                    <p className="text-2xl text-white/90 leading-relaxed">{fullscreenCharacter.description}</p>
+                  </div>
+                )}
+
+                {fullscreenCharacter.personality && (
+                  <div className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
+                    <h3 className="text-3xl font-bold text-scripps-yellow mb-4">Personality & Traits</h3>
+                    <p className="text-2xl text-white/90 leading-relaxed">{fullscreenCharacter.personality}</p>
+                  </div>
+                )}
+
+                {fullscreenCharacter.clay_features && (
+                  <div className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
+                    <div className="flex items-center gap-3 mb-4">
+                      <Sparkles className="w-8 h-8 text-scripps-yellow" />
+                      <h3 className="text-3xl font-bold text-scripps-yellow">Clay Feature</h3>
+                    </div>
+                    <p className="text-2xl text-white/90 leading-relaxed">{fullscreenCharacter.clay_features}</p>
+                  </div>
+                )}
+
+                {fullscreenCharacter.voice_characteristics && (
+                  <div className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
+                    <div className="flex items-center gap-3 mb-4">
+                      <Volume2 className="w-8 h-8 text-scripps-yellow" />
+                      <h3 className="text-3xl font-bold text-scripps-yellow">Voice Characteristics</h3>
+                    </div>
+                    <p className="text-2xl text-white/90 leading-relaxed">{fullscreenCharacter.voice_characteristics}</p>
+                  </div>
+                )}
+
+                {fullscreenCharacter.tags.length > 0 && (
+                  <div className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
+                    <h3 className="text-3xl font-bold text-scripps-yellow mb-6">Tags</h3>
+                    <div className="flex flex-wrap gap-3">
+                      {fullscreenCharacter.tags.map((tag, index) => (
+                        <span
+                          key={index}
+                          className="text-xl px-6 py-3 bg-scripps-yellow/20 text-white rounded-full border border-scripps-yellow/30 font-medium"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showForm && (
         <CharacterForm
