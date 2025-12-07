@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Plus, Search, Edit2, Copy, Trash2, Sparkles, X } from 'lucide-react';
+import { Plus, Search, Edit2, Copy, Trash2, Sparkles, X, Volume2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { Database } from '../lib/database.types';
 import { DeleteConfirmationModal } from './DeleteConfirmationModal';
+import { VoiceSelector } from './VoiceSelector';
 
 type Character = Database['public']['Tables']['characters']['Row'];
 
@@ -234,8 +235,16 @@ export function Characters({ seriesId }: CharactersProps) {
 
                 <div className="p-5">
                   <div className="flex items-start justify-between mb-3">
-                    <div>
-                      <h3 className="text-lg font-bold text-gray-900">{character.name}</h3>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <h3 className="text-lg font-bold text-gray-900">{character.name}</h3>
+                        {character.eleven_labs_voice_id && (
+                          <div className="flex items-center gap-1 px-2 py-1 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-full">
+                            <Volume2 className="w-3 h-3" />
+                            <span className="text-xs font-medium">Voice</span>
+                          </div>
+                        )}
+                      </div>
                       {character.age && (
                         <p className="text-sm text-gray-600">Age {character.age}</p>
                       )}
@@ -323,6 +332,9 @@ function CharacterForm({ character, seriesId, onClose, onSave }: CharacterFormPr
     voice_characteristics: character?.voice_characteristics || '',
     tags: character?.tags.join(', ') || '',
   });
+  const [selectedVoiceId, setSelectedVoiceId] = useState<string | null>(
+    character?.eleven_labs_voice_id || null
+  );
   const [saving, setSaving] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -338,6 +350,7 @@ function CharacterForm({ character, seriesId, onClose, onSave }: CharacterFormPr
         personality: formData.personality || null,
         clay_features: formData.clay_features || null,
         voice_characteristics: formData.voice_characteristics || null,
+        eleven_labs_voice_id: selectedVoiceId,
         tags: formData.tags.split(',').map((t) => t.trim()).filter(Boolean),
       };
 
@@ -455,6 +468,13 @@ function CharacterForm({ character, seriesId, onClose, onSave }: CharacterFormPr
               rows={2}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
               placeholder="Describe the character's voice (e.g., high-pitched when nervous)"
+            />
+          </div>
+
+          <div className="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200 rounded-lg p-4">
+            <VoiceSelector
+              selectedVoiceId={selectedVoiceId}
+              onVoiceSelect={setSelectedVoiceId}
             />
           </div>
 
