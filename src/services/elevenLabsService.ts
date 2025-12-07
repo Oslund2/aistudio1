@@ -17,23 +17,21 @@ export interface VoicesResponse {
   voices: ElevenLabsVoice[];
 }
 
-const ELEVENLABS_API_BASE = 'https://api.elevenlabs.io/v1';
-
 export class ElevenLabsService {
-  private apiKey: string;
   private cachedVoices: ElevenLabsVoice[] | null = null;
   private cacheTimestamp: number | null = null;
   private readonly CACHE_DURATION = 5 * 60 * 1000;
+  private readonly edgeFunctionUrl: string;
 
-  constructor(apiKey: string) {
-    this.apiKey = apiKey;
+  constructor() {
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+    if (!supabaseUrl) {
+      throw new Error('Supabase URL is not configured');
+    }
+    this.edgeFunctionUrl = `${supabaseUrl}/functions/v1/elevenlabs-proxy`;
   }
 
   async getVoices(forceRefresh = false): Promise<ElevenLabsVoice[]> {
-    if (!this.apiKey) {
-      throw new Error('Eleven Labs API key is not configured');
-    }
-
     const now = Date.now();
     if (
       !forceRefresh &&
@@ -45,18 +43,19 @@ export class ElevenLabsService {
     }
 
     try {
-      const response = await fetch(`${ELEVENLABS_API_BASE}/voices`, {
-        method: 'GET',
-        headers: {
-          'xi-api-key': this.apiKey,
-        },
-      });
+      const response = await fetch(
+        `${this.edgeFunctionUrl}?path=/voices&method=GET`,
+        {
+          method: 'GET',
+        }
+      );
 
       if (!response.ok) {
         if (response.status === 401) {
           throw new Error('Invalid API key. Please check your Eleven Labs configuration.');
         }
-        throw new Error(`Failed to fetch voices: ${response.statusText}`);
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `Failed to fetch voices: ${response.statusText}`);
       }
 
       const data: VoicesResponse = await response.json();
@@ -78,19 +77,13 @@ export class ElevenLabsService {
   }
 
   async generatePreview(voiceId: string, text: string): Promise<Blob> {
-    if (!this.apiKey) {
-      throw new Error('Eleven Labs API key is not configured');
-    }
-
     try {
       const response = await fetch(
-        `${ELEVENLABS_API_BASE}/text-to-speech/${voiceId}`,
+        `${this.edgeFunctionUrl}?path=/text-to-speech/${voiceId}&method=POST`,
         {
           method: 'POST',
           headers: {
-            'Accept': 'audio/mpeg',
             'Content-Type': 'application/json',
-            'xi-api-key': this.apiKey,
           },
           body: JSON.stringify({
             text: text,
@@ -124,11 +117,9 @@ export class ElevenLabsService {
 
 let serviceInstance: ElevenLabsService | null = null;
 
-export function getElevenLabsService(apiKey?: string): ElevenLabsService {
-  const key = apiKey || import.meta.env.VITE_ELEVENLABS_API_KEY || '';
-
-  if (!serviceInstance || serviceInstance['apiKey'] !== key) {
-    serviceInstance = new ElevenLabsService(key);
+export function getElevenLabsService(): ElevenLabsService {
+  if (!serviceInstance) {
+    serviceInstance = new ElevenLabsService();
   }
 
   return serviceInstance;
