@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, TrendingUp, Clock, CheckCircle, AlertCircle } from 'lucide-react';
+import { Plus, TrendingUp, Clock, CheckCircle, AlertCircle, Award, Globe, Sparkles, DollarSign, Languages, Tv } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { Logo } from './Logo';
 
@@ -146,6 +146,117 @@ export function Dashboard({ seriesId, onNavigate }: DashboardProps) {
           <div>
             <h1 className="text-4xl font-bold text-scripps-navy mb-2">Spelling Bee Animation Studio</h1>
             <p className="text-lg text-gray-600">AI-Powered Animation Production</p>
+          </div>
+        </div>
+
+        <div className="mb-8 bg-gradient-to-br from-scripps-navy via-scripps-blue to-scripps-light-blue rounded-2xl shadow-2xl overflow-hidden border border-scripps-blue">
+          <div className="p-8 md:p-10">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-14 h-14 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                <Award className="w-8 h-8 text-scripps-yellow" />
+              </div>
+              <div>
+                <h2 className="text-3xl font-bold text-white">Leveraging Iconic IP for Global Entertainment</h2>
+              </div>
+            </div>
+
+            <div className="bg-white/10 backdrop-blur-md rounded-xl p-6 mb-6 border border-white/20">
+              <p className="text-lg text-white/95 leading-relaxed mb-4">
+                Leveraging the iconic <span className="font-semibold text-scripps-yellow">Scripps National Spelling Bee</span> brand, this animated series transforms historic winning words into hilarious, educational adventures.
+              </p>
+              <p className="text-base text-white/90 leading-relaxed mb-4">
+                This groundbreaking format blends new fictional characters with real-life Bee champions (secured via perpetual NIL) to expand our IP universe. Each 22-minute episode is thematically anchored by a specific winning word and designed for global scale across Scripps linear assets and streaming platforms.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20 hover:bg-white/15 transition-all">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-12 h-12 bg-scripps-yellow/20 rounded-lg flex items-center justify-center">
+                    <Tv className="w-6 h-6 text-scripps-yellow" />
+                  </div>
+                  <h3 className="text-xl font-bold text-white">Production Format</h3>
+                </div>
+                <div className="space-y-3 text-white/90">
+                  <div className="flex items-start gap-2">
+                    <CheckCircle className="w-5 h-5 text-scripps-yellow mt-0.5 flex-shrink-0" />
+                    <p className="text-sm leading-relaxed">
+                      <span className="font-semibold">22-minute runtime</span> with optimized break structure
+                    </p>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <CheckCircle className="w-5 h-5 text-scripps-yellow mt-0.5 flex-shrink-0" />
+                    <p className="text-sm leading-relaxed">
+                      3 internal 2-minute breaks plus 1 end 2-minute break
+                    </p>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <CheckCircle className="w-5 h-5 text-scripps-yellow mt-0.5 flex-shrink-0" />
+                    <p className="text-sm leading-relaxed">
+                      Thematically anchored by historic Spelling Bee winning words
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20 hover:bg-white/15 transition-all">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-12 h-12 bg-scripps-yellow/20 rounded-lg flex items-center justify-center">
+                    <DollarSign className="w-6 h-6 text-scripps-yellow" />
+                  </div>
+                  <h3 className="text-xl font-bold text-white">Dynamic Monetization</h3>
+                </div>
+                <div className="space-y-3 text-white/90">
+                  <div className="flex items-start gap-2">
+                    <Sparkles className="w-5 h-5 text-scripps-yellow mt-0.5 flex-shrink-0" />
+                    <p className="text-sm leading-relaxed">
+                      <span className="font-semibold">AI-driven product placement</span> technology
+                    </p>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <Sparkles className="w-5 h-5 text-scripps-yellow mt-0.5 flex-shrink-0" />
+                    <p className="text-sm leading-relaxed">
+                      Swappable sponsors per market or airing
+                    </p>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <Sparkles className="w-5 h-5 text-scripps-yellow mt-0.5 flex-shrink-0" />
+                    <p className="text-sm leading-relaxed">
+                      Interchangeable branding opportunities for maximum revenue
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20 hover:bg-white/15 transition-all">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-12 h-12 bg-scripps-yellow/20 rounded-lg flex items-center justify-center">
+                    <Globe className="w-6 h-6 text-scripps-yellow" />
+                  </div>
+                  <h3 className="text-xl font-bold text-white">Global Scale</h3>
+                </div>
+                <div className="space-y-3 text-white/90">
+                  <div className="flex items-start gap-2">
+                    <Languages className="w-5 h-5 text-scripps-yellow mt-0.5 flex-shrink-0" />
+                    <p className="text-sm leading-relaxed">
+                      <span className="font-semibold">Automated localization</span> for all languages
+                    </p>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <Languages className="w-5 h-5 text-scripps-yellow mt-0.5 flex-shrink-0" />
+                    <p className="text-sm leading-relaxed">
+                      Distribution across Scripps linear and streaming platforms
+                    </p>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <Languages className="w-5 h-5 text-scripps-yellow mt-0.5 flex-shrink-0" />
+                    <p className="text-sm leading-relaxed">
+                      Built for worldwide accessibility and cultural adaptation
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
