@@ -4,10 +4,12 @@ export default {
   theme: {
     extend: {
       colors: {
-        'scripps-navy': '#0B4C7C',
-        'scripps-blue': '#006CB7',
-        'scripps-light-blue': '#3C8EC5',
-        'scripps-yellow': '#FFD100',
+        'wave-navy': '#0f1f3d',
+        'wave-blue': '#1a4f8a',
+        'wave-accent': '#3b82f6',
+      },
+      fontFamily: {
+        sans: ['Inter', 'system-ui', 'sans-serif'],
       },
     },
   },
